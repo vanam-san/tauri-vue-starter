@@ -40,7 +40,7 @@ async function copyDetails() {
         <AppLogo :size="56" />
         <div class="flex-1">
           <h2 class="text-lg font-semibold">{{ info.name }}</h2>
-          <p class="text-muted-foreground text-sm">Cross-platform UI lab and reusable Tauri + Vue template.</p>
+          <p class="text-muted-foreground text-sm">Cross-platform Tauri + Vue UI template and component showcase.</p>
         </div>
         <Badge variant="secondary" class="font-mono text-sm">v{{ info.version }}</Badge>
       </CardContent>

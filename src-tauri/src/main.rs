@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    tauri_vue_ui_lab_lib::run();
+    tauri_vue_ui_template_lib::run();
 }

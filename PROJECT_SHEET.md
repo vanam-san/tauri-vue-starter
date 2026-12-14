@@ -1,10 +1,10 @@
-# Project sheet — Tauri Vue UI Lab
+# Project sheet — Tauri Vue UI Template
 
-Status: planned; no implementation or build verification yet.
+Status: in development. Phases 0–2 (foundation and UI showcase) are implemented; native integration, packaging and release automation are planned (Phases 3–6). Agent and contributor rules: [AGENTS.md](AGENTS.md).
 
 | Field | Requirement |
 |---|---|
-| Product | Universal reusable application template and interactive UI lab |
+| Product | Universal reusable application template and interactive UI showcase |
 | Initial version | 1.0.0 |
 | Platforms | Windows, macOS, Linux, Android |
 | Runtime / package manager | Bun |
@@ -17,7 +17,7 @@ Status: planned; no implementation or build verification yet.
 
 ## Scope and boundaries
 
-One shared frontend; adaptive desktop/mobile layouts; real native operations with least privilege. Authentication and chat are local demonstrations, not production services. Basic map demo requires no paid key; external tiles may require connectivity. No remote backend required for core features. License and application identifier require owner confirmation before public distribution.
+One shared frontend; adaptive desktop/mobile layouts; real native operations with least privilege. Authentication and chat are local demonstrations, not production services. Basic map demo requires no paid key; external tiles may require connectivity. No remote backend required for core features. Licensed under MIT (see [LICENSE](LICENSE)). The application identifier `dev.uitemplate.tauri` is a template placeholder; change it before distributing your own app.
 
 ## 5. Application Navigation and Pages
 

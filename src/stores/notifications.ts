@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { registerDemoReset } from '@/lib/demoData'
 
 export type NotificationKind = 'info' | 'success' | 'warning' | 'error'
 
@@ -46,6 +47,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
   function resetDemo() {
     items.value = demoNotifications()
   }
+  registerDemoReset('notifications', resetDemo)
 
   return { items, unreadCount, markRead, markAllRead, remove, clear, resetDemo }
 })

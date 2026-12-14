@@ -27,6 +27,7 @@ describe('navigation config', () => {
 })
 
 describe('router', () => {
+  // Pushing a route loads its real page module (ECharts, FullCalendar, Tiptap…), so allow more time.
   it('resolves every section and child page to its section', async () => {
     const r = router()
     for (const section of NAV_SECTIONS) {
@@ -36,7 +37,7 @@ describe('router', () => {
         expect(r.currentRoute.value.meta.sectionId, path).toBe(section.id)
       }
     }
-  })
+  }, 60_000)
 
   it('redirects /settings to the appearance page', async () => {
     const r = router()

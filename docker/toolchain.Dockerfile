@@ -1,4 +1,4 @@
-# Linux build toolchain for Tauri Vue UI Lab.
+# Linux build toolchain for Tauri Vue UI Template.
 # Bun is the only JavaScript runtime; Rust/Cargo builds the native shell.
 FROM oven/bun:1.4.5
 
@@ -22,5 +22,15 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
         | sh -s -- -y --no-modify-path --profile minimal \
             --default-toolchain "${RUST_TOOLCHAIN}" --component rustfmt,clippy \
     && rustc --version && cargo --version && bun --version
+
+# Headless native smoke test (scripts/smoke-native.ts): a virtual X display,
+# a D-Bus session bus, the WebKitGTK WebDriver and tauri-driver.
+ARG TAURI_DRIVER_VERSION=2.2.0
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends xvfb xauth dbus dbus-x11 webkit2gtk-driver \
+    && rm -rf /var/lib/apt/lists/* \
+    && cargo install tauri-driver --version "${TAURI_DRIVER_VERSION}" --locked \
+    && rm -rf "${CARGO_HOME}/registry" "${CARGO_HOME}/git" \
+    && tauri-driver --help >/dev/null && which WebKitWebDriver
 
 WORKDIR /app
