@@ -1,6 +1,6 @@
 # Architecture
 
-Generated from the repository structure at commit `1e1e9e0` plus the uncommitted Phase 4
+Generated from the repository structure at commit `ab2b2a9` plus the uncommitted Phase 5
 working tree. Refresh when components or their relationships change.
 
 ```mermaid
@@ -71,14 +71,27 @@ flowchart TB
     bun["Bun 1.4.5<br/>install · scripts · vite · vitest · eslint · vue-tsc · tauri CLI"]
     docker["Docker toolchain image<br/>+ Xvfb, D-Bus, WebKitWebDriver, tauri-driver"]
     smoke["scripts/smoke-native.ts<br/>two launches via WebDriver, restart persistence"]
-    version["VERSION → package.json, tauri.conf.json, Cargo.toml<br/>scripts/version.ts · scripts/release-check.ts"]
-    androidimg["Android toolchain image<br/>JDK 27 · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
+    version["VERSION → package.json, tauri.conf.json, Cargo.toml, Cargo.lock, CHANGELOG<br/>scripts/version.ts (bump) · scripts/release-check.ts (tag, changelog, versionCode)"]
+    androidimg["Android toolchain image<br/>JDK 25 LTS · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
     collect["scripts/collect-bundles.ts<br/>bundles → dist-artifacts/Tauri_Vue_UI_Template_&lt;ver&gt;_&lt;arch&gt;.*"]
+    manifest["scripts/release-manifest.ts<br/>name gate · SHA256SUMS.txt · release-manifest.json"]
   end
   docker --> bun --> smoke
   docker --> androidimg -- "tauri android build" --> android
   Backend -- "bundle/ outputs" --> collect
   android -- "APK / AAB" --> collect
+  collect --> manifest
+
+  subgraph GitHub["GitHub Actions (.github/workflows/)"]
+    ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows/macOS: fmt · clippy · cargo test · tauri build --debug"]
+    rel["release.yml (tag vX.Y.Z or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → draft release"]
+    secrets[("Repository secrets<br/>optional Windows / Apple / Android signing")]
+  end
+  ci -. "runs" .-> bun
+  rel -- "release:check --release --tag" --> version
+  rel -- "bun run tauri build / tauri android build" --> collect
+  rel --> manifest
+  secrets -. "signing env" .-> rel
   bun --> Frontend
   bun -- "tauri build: beforeBuildCommand = bun run build" --> Backend
   smoke -. "drives" .-> Backend
@@ -127,3 +140,13 @@ flowchart TB
   - **CSV export:** fields are escaped per RFC 4180, and formula-like values are prefixed.
   - **Remote origins:** the only one is OpenStreetMap tiles (images only).
   - **Native code:** the tray test command refuses to run in release builds.
+- **Versioning and releases.**
+  - `VERSION` is the single source of truth. `scripts/version.ts` rewrites the mirrored files as
+    text (only the version line changes) and rolls `CHANGELOG.md`. The rules live in
+    `scripts/lib/versioning.ts`.
+  - The Android versionCode is derived from the version by the Tauri CLI; release checks keep it
+    increasing by requiring each release to be newer than every earlier `v*` tag.
+  - `scripts/lib/release-manifest.ts` is the release name gate. `collect-bundles.ts`,
+    `release-manifest.ts` and the release workflow all apply it, so no file without the product,
+    version and a real architecture in its name can be published.
+  - The release workflow only creates a draft release; publishing is a manual step.

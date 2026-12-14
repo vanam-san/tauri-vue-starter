@@ -139,11 +139,11 @@ Committed in `6ea1ea5`.
   `tauri-vue-ui-template`, which Bun 1.4.5 does not rewrite on its own. No dependency versions
   change; `bun install --frozen-lockfile` still passes.
 
-## Uncommitted working-tree changes (Phase 4: packaging and Android)
+## ab2b2a946518d6db58a5361642425b022c4a75f6 — feat: add desktop packaging config and Android support
 
-Not yet committed (branch `feat/phase4-packaging-android`); reconcile with commit IDs on the next
-refresh.
-
+- **Date:** 2026-12-15 04:31:35 +0530
+- **Scope:** 61 files changed (+1,857 / −29): 46 added (`A`), 15 modified (`M`). This is the
+  squash merge into `master` of branch `feat/phase4-packaging-android` (branch commit `f3b9aca`).
 - **Changed paths:**
   - `A` `docker/android.Dockerfile` (stages `android` and `android-emulator`);
     `M` `compose.yaml` (`android` / `android-emulator` services, `gradle-cache` and
@@ -168,3 +168,30 @@ refresh.
   Android back-button handler (overlay → history → exit), keyboard resizing and safe-area fixes,
   and a collector that copies real build outputs to `dist-artifacts/` under versioned names
   without spaces (`Tauri_Vue_UI_Template_<version>_<arch>…`).
+
+## Uncommitted working-tree changes (Phase 5: versioning, CI and releases)
+
+Not yet committed (branch `feat/phase5-release-automation`, from `master` `ab2b2a9`); reconcile
+with commit IDs on the next refresh.
+
+- **Changed paths:**
+  - `A` `scripts/lib/versioning.ts` (semver bumps, Android versionCode, tag rules, version-file
+    and CHANGELOG rewrites), `A` `scripts/lib/version-sources.ts` (file and git I/O);
+    `M` `scripts/version.ts` (`patch|minor|major`, `changelog`, `android-code`, `--dry-run`).
+  - `M` `scripts/release-check.ts` (Cargo.lock, versionCode, `--tag`, `--release`, `--notes`).
+  - `A` `scripts/lib/release-manifest.ts` (release name gate, manifest, `SHA256SUMS.txt`),
+    `A` `scripts/release-manifest.ts`; `M` `scripts/collect-bundles.ts` (`--unsigned`, name
+    gate, absolute `--out`); `M` `package.json` (`version:changelog`, `release:manifest`).
+  - `A` `.github/workflows/ci.yml`, `A` `.github/workflows/release.yml`; `M`
+    `docker/android.Dockerfile` (Temurin JDK 27 → 25.0.5.1+2 LTS, same major as the workflow).
+  - `A` `src/__tests__/phase5.test.ts`.
+  - `M` `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `doc/*`.
+- **Description:** Phase 5. Implements the version bump commands, which keep VERSION,
+  package.json, tauri.conf.json, Cargo.toml and Cargo.lock in sync and roll the changelog, and
+  refuse to reuse a released version. Extends release validation to tags, the changelog and
+  the Android versionCode. Adds a name gate that requires the product, version and a real
+  architecture in every released file name, plus checksums and a JSON manifest computed from
+  the files. Adds a CI workflow (Bun checks; Rust and Tauri compile on Linux, Windows and
+  macOS) and a tag-driven release workflow that builds every platform, checks the APK's
+  internal version and creates a draft GitHub release. Signing is optional and comes from
+  secrets only. The Android toolchain moves from JDK 27 to JDK 25 LTS.

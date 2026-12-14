@@ -2,7 +2,7 @@
 
 Sources: `package.json`, `bun.lock`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`,
 `docker/toolchain.Dockerfile`, `docker/android.Dockerfile`, `src-tauri/gen/android/**/*.gradle.kts`,
-`.bun-version`. Versions are those resolved in the lockfiles
+`.bun-version`, `.github/workflows/*.yml`. Versions are those resolved in the lockfiles
 unless stated otherwise.
 
 ## Toolchain
@@ -21,7 +21,7 @@ unless stated otherwise.
 
 | Tool | Version | Source / pinning |
 |---|---|---|
-| JDK | Eclipse Temurin 27.0.1.1+4 | `ARG JDK_RELEASE`/`JDK_URL`, verified by `JDK_SHA256` |
+| JDK | Eclipse Temurin 25.0.5.1+2 (LTS) | `ARG JDK_RELEASE`/`JDK_URL`, verified by `JDK_SHA256`; same major as `JAVA_VERSION` in `release.yml` |
 | Android SDK command-line tools | 24.0 (build 17093898) | `ARG CMDLINE_TOOLS_BUILD`, verified by the SHA-1 from Google's `repository2-3.xml` |
 | SDK platform | `platforms;android-37.0` (Android 17) | `ARG ANDROID_PLATFORM`; `compileSdk`/`targetSdk` 37 |
 | Build-tools | 37.0.0 | `ARG ANDROID_BUILD_TOOLS` |
@@ -124,6 +124,23 @@ unless stated otherwise.
 `Cargo.lock` holds 505 packages in total, including transitive dependencies (e.g. wry 0.58.2,
 tao 0.38.0). Crate resolution respects `rust-version = "1.92"`; the npm plugin packages are kept
 on the same major.minor as their crates, which the Tauri CLI checks.
+
+## CI and release automation (`.github/workflows/`)
+
+Every action is pinned to a full commit SHA; the version in the table is the release that SHA
+points to.
+
+| Action / tool | Version | Pinning / notes |
+|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `oven-sh/setup-bun` | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6`; reads `.bun-version` |
+| `dtolnay/rust-toolchain` | master at 2026-12-10 | `d915a31d3cb64096b97269d1c7dd6373c82e7d31`; toolchain `RUST_TOOLCHAIN: 1.100.1` (matches the Dockerfile) |
+| `Swatinem/rust-cache` | v2.9.3 | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` |
+| `actions/setup-java` | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880`; Temurin `JAVA_VERSION: 25` (LTS; major only, latest patch) |
+| `actions/upload-artifact` / `download-artifact` | v7.0.2 / v8.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` / `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| Runners | `ubuntu-24.04`, `ubuntu-22.04` (Linux release builds), `windows-latest`, `macos-latest` | `-latest` labels float with GitHub's images |
+| Android SDK in CI | `platforms;android-37.0`, build-tools 37.0.0, NDK 30.0.16248370 | installed with the runner's preinstalled `sdkmanager`; same values as the Android Dockerfile |
+| `gh` CLI | runner-provided, unpinned | checks for an existing release and creates the draft |
 
 ## SQL approach
 

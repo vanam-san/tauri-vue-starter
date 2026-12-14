@@ -84,8 +84,14 @@ breaking changes with `!` or a `BREAKING CHANGE:` footer. Pull request titles us
     `bunx --bun shadcn-vue@latest add <component>`; adapt them in wrapper components where
     possible.
 - **Version:** `VERSION` is the single source of truth. Never edit version numbers in
-  `package.json`, `tauri.conf.json` or `Cargo.toml` by hand; use `bun run version:*` and check with
-  `bun run release:check`.
+  `package.json`, `tauri.conf.json`, `Cargo.toml` or `Cargo.lock` by hand; use
+  `bun run version:patch|minor|major` (it also moves the `[Unreleased]` changelog notes under
+  the new version) and check with `bun run release:check`.
+- **Releases:** maintainers push a `vX.Y.Z` tag after the version bump is merged. The release
+  workflow builds every platform and creates a draft GitHub release; see the README's
+  "Releases" section. Never reuse or overwrite a released version.
+- **CI:** `.github/workflows/ci.yml` runs on every pull request. Workflows use Bun only (no
+  Node, npm or other package-manager setup), and actions are pinned to commit SHAs.
 - **Platforms:** the frontend is shared by desktop and Android. Gate desktop-only features so they
   never crash on Android, and keep layouts free of horizontal overflow at 375 px.
 - **Native code:** native work belongs in Rust commands under `src-tauri/src/`. Grant only the

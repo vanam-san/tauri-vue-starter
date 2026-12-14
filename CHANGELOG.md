@@ -83,7 +83,7 @@ All notable changes are documented here. The format follows
   - Optional release signing from a git-ignored `keystore.properties` or the
     `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` environment variables; without them release builds
     are unsigned.
-- An Android toolchain image (`docker/android.Dockerfile`: Temurin JDK 27, SDK 37, build-tools
+- An Android toolchain image (`docker/android.Dockerfile`: Temurin JDK 25 LTS, SDK 37, build-tools
   37.0.0, NDK r30, Rust Android targets) and a headless Android 17 emulator image, both opt-in
   through the Compose `android` profile. `scripts/docker.ps1 -Android` runs commands in it.
 - Android back button: it closes an open drawer, dialog or menu first, then goes back, and
@@ -92,6 +92,29 @@ All notable changes are documented here. The format follows
   without spaces, such as `Tauri_Vue_UI_Template_1.0.0_amd64.deb`. The ABI is read from inside
   Android archives, debug and unsigned builds are marked, and existing files are never
   overwritten.
+- Version management:
+  - `bun run version:patch|minor|major` bumps `VERSION` and updates `package.json`,
+    `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`. It also moves the `[Unreleased]` notes
+    under the new version.
+  - `bun run version:changelog` releases the notes under the current version without bumping.
+  - Both refuse to run when the files disagree, when the version already has a tag or changelog
+    section, or when there are no unreleased notes. `--dry-run` previews the changes.
+- `bun run release:check` now also checks `Cargo.lock` and the Android versionCode. With
+  `--tag` it checks the git tag; with `--release` it requires release notes and a version newer
+  than every earlier release tag.
+- Release name gate: every published file must be named
+  `Tauri_Vue_UI_Template_<version>_<arch>…` with an architecture that fits its format. Generic or
+  mis-versioned files are refused.
+- `bun run release:manifest` writes `SHA256SUMS.txt` and `release-manifest.json` from the real
+  files. `bun run bundles:collect --unsigned` marks desktop bundles built without signing
+  credentials.
+- GitHub Actions:
+  - CI on every pull request: Bun checks, then Rust checks and a Tauri compile on Linux, Windows
+    and macOS.
+  - A release workflow triggered by a `vX.Y.Z` tag. It builds Windows, macOS (Apple Silicon and
+    Intel), Linux and Android arm64; checks the APK's internal version; and creates a draft
+    GitHub release with checksums and the manifest. Signing is optional and comes from
+    repository secrets.
 
 ### Fixed
 
