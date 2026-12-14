@@ -10,12 +10,14 @@
  * Rules: only files that exist are collected (nothing is invented); every version must
  * match VERSION; Android ABIs are read from the archive itself; debug builds get a
  * `_debug` suffix; an existing file in the output folder is never overwritten.
- * Checksums and the release manifest are added in Phase 5.
+ * Every target name must also pass the release name gate (scripts/lib/release-manifest.ts).
+ * Checksums and the JSON manifest come from `bun run release:manifest`.
  *
- * Options: --out <dir> (default dist-artifacts), --dry-run.
+ * Options: --out <dir> (default dist-artifacts), --dry-run, --unsigned (mark desktop
+ * bundles `_unsigned`: use when they were built without code-signing credentials).
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, join, relative, sep } from 'node:path'
+import { basename, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   androidAbiLabel,
@@ -26,11 +28,13 @@ import {
   releaseFileName,
   type BundleName,
 } from './lib/bundle-names.ts'
+import { parseReleaseFileName } from './lib/release-manifest.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const args = process.argv.slice(2)
-const outDir = join(root, args.includes('--out') ? args[args.indexOf('--out') + 1]! : 'dist-artifacts')
+const outDir = resolve(root, args.includes('--out') ? args[args.indexOf('--out') + 1]! : 'dist-artifacts')
 const dryRun = args.includes('--dry-run')
+const unsignedDesktop = args.includes('--unsigned')
 
 const version = readFileSync(join(root, 'VERSION'), 'utf8').trim()
 const productName: string = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8')).productName
@@ -69,7 +73,8 @@ for (const file of walk(join(root, 'src-tauri/target'))) {
   if (b < 1) continue
   const bundle = parseDesktopBundle(basename(file), productName)
   if (!bundle) continue
-  if (parts[b - 1] === 'debug') bundle.variant = bundle.variant ? `${bundle.variant}_debug` : 'debug'
+  const qualifiers = [bundle.variant, unsignedDesktop && 'unsigned', parts[b - 1] === 'debug' && 'debug'].filter(Boolean)
+  bundle.variant = qualifiers.length ? qualifiers.join('_') : undefined
   found.push({ source: file, bundle })
 }
 
@@ -95,6 +100,11 @@ for (const { source, bundle } of found) {
 const targets = new Map<string, string>()
 for (const { source, bundle } of found) {
   const name = releaseFileName(base, bundle)
+  try {
+    parseReleaseFileName(name, base, version)
+  } catch (e) {
+    problems.push((e as Error).message)
+  }
   if (targets.has(name)) problems.push(`${name}: produced by both ${relative(root, targets.get(name)!)} and ${relative(root, source)}`)
   targets.set(name, source)
   if (existsSync(join(outDir, name))) problems.push(`${relative(root, join(outDir, name))} already exists; refusing to overwrite`)
