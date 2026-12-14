@@ -1,7 +1,7 @@
 # Architecture
 
-Generated from the repository structure at commit `84f07ab` plus the uncommitted Phase 2 and
-Phase 3 working tree. Refresh when components or their relationships change.
+Generated from the repository structure at commit `1e1e9e0` plus the uncommitted Phase 4
+working tree. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
@@ -21,7 +21,7 @@ flowchart TB
     data["data/<br/>seeded demo generators + pure helpers"]
     lib["lib/<br/>random · demoData · export (CSV, native save) · format · markdown<br/>echarts registry · cssColor · worldMap · dates"]
     stores["stores/<br/>appearance · settings · session · notifications · ui"]
-    composables["composables/<br/>usePersistentState · useNativeAction · useConfirm · useChartTheme<br/>usePlatform · useAppInfo · useBreadcrumbs · useActiveSection"]
+    composables["composables/<br/>usePersistentState · useNativeAction · useConfirm · useChartTheme<br/>usePlatform · useAppInfo · useBreadcrumbs · useActiveSection<br/>useBackDismiss (Android back button)"]
     subgraph Services["services/"]
       storage["storage.ts<br/>appStorage: in-memory cache, ordered write-back,<br/>one-time localStorage import, resetDemoData"]
       dbsvc["db.ts<br/>typed invoke() wrappers for Rust commands"]
@@ -36,7 +36,8 @@ flowchart TB
     migr["migrations/0001_init.sql<br/>settings · demo_state · notes · activity_log"]
     tray["tray.rs (cfg desktop)<br/>Show / Hide / Quit"]
     plugins["plugins: log · os · dialog · fs · persisted-scope<br/>clipboard-manager · notification · global-shortcut (desktop)"]
-    caps["capabilities/<br/>default.json (all platforms, fs scope $APPDATA/sandbox)<br/>desktop.json (windows, macOS, linux: window, shortcut, tray action)"]
+    caps["capabilities/<br/>default.json (all platforms, fs scope $APPDATA/sandbox)<br/>desktop.json (windows, macOS, linux: window, shortcut, tray action)<br/>mobile.json (android, iOS: app exit for the back button)"]
+    android["gen/android/<br/>Gradle project from tauri android init<br/>release signing from keystore.properties / env"]
     buildrs["build.rs<br/>AppManifest: app commands need explicit allow-* grants"]
   end
 
@@ -71,8 +72,13 @@ flowchart TB
     docker["Docker toolchain image<br/>+ Xvfb, D-Bus, WebKitWebDriver, tauri-driver"]
     smoke["scripts/smoke-native.ts<br/>two launches via WebDriver, restart persistence"]
     version["VERSION → package.json, tauri.conf.json, Cargo.toml<br/>scripts/version.ts · scripts/release-check.ts"]
+    androidimg["Android toolchain image<br/>JDK 27 · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
+    collect["scripts/collect-bundles.ts<br/>bundles → dist-artifacts/Tauri_Vue_UI_Template_&lt;ver&gt;_&lt;arch&gt;.*"]
   end
   docker --> bun --> smoke
+  docker --> androidimg -- "tauri android build" --> android
+  Backend -- "bundle/ outputs" --> collect
+  android -- "APK / AAB" --> collect
   bun --> Frontend
   bun -- "tauri build: beforeBuildCommand = bun run build" --> Backend
   smoke -. "drives" .-> Backend

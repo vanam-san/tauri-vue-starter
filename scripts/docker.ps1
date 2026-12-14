@@ -6,27 +6,40 @@
   ./scripts/docker.ps1 bun run build
   ./scripts/docker.ps1 -Ports bun run dev     # publishes http://localhost:1420
   ./scripts/docker.ps1 -Build                 # (re)build the toolchain image
+  ./scripts/docker.ps1 -Android -Build        # (re)build the Android toolchain image
+  ./scripts/docker.ps1 -Android bun run tauri android build --apk --target aarch64
 #>
 param(
   [switch]$Ports,
   [switch]$Build,
+  # Use the Android toolchain service (JDK, Android SDK/NDK, Rust Android targets).
+  [switch]$Android,
   [Parameter(ValueFromRemainingArguments = $true)]
   [string[]]$Command
 )
 
-$ErrorActionPreference = 'Stop'
+# 'Stop' would turn Docker's progress output on stderr into a terminating
+# NativeCommandError under Windows PowerShell 5.1; exit codes are checked instead.
+$ErrorActionPreference = 'Continue'
 Set-Location (Join-Path $PSScriptRoot '..')
 
+$service = if ($Android) { 'android' } else { 'dev' }
+
 if ($Build) {
+  # The Android image builds on top of the dev image, so build that first.
   docker compose build dev
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  if ($Android) { docker compose --profile android build android }
   exit $LASTEXITCODE
 }
 
 if (-not $Command -or $Command.Count -eq 0) { $Command = @('bash') }
 
-$runArgs = @('compose', 'run', '--rm')
+$runArgs = @('compose')
+if ($Android) { $runArgs += @('--profile', 'android') }
+$runArgs += @('run', '--rm')
 if ($Ports) { $runArgs += '--service-ports' }
-$runArgs += 'dev'
+$runArgs += $service
 $runArgs += $Command
 
 & docker @runArgs

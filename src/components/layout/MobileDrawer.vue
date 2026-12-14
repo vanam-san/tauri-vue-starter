@@ -18,7 +18,7 @@ const close = () => (ui.mobileDrawerOpen = false)
 
 <template>
   <Sheet v-model:open="ui.mobileDrawerOpen">
-    <SheetContent side="left" class="flex w-[86vw] max-w-80 flex-col gap-0 p-0 pt-safe">
+    <SheetContent side="left" class="flex w-[86vw] max-w-80 flex-col gap-0 p-0 pt-safe pb-safe">
       <SheetHeader class="flex-row items-center gap-3 border-b px-4 py-4">
         <AppLogo :size="34" />
         <div class="text-left">

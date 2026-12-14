@@ -1,7 +1,8 @@
 # Technology stack and dependency inventory
 
 Sources: `package.json`, `bun.lock`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`,
-`docker/toolchain.Dockerfile`, `.bun-version`. Versions are those resolved in the lockfiles
+`docker/toolchain.Dockerfile`, `docker/android.Dockerfile`, `src-tauri/gen/android/**/*.gradle.kts`,
+`.bun-version`. Versions are those resolved in the lockfiles
 unless stated otherwise.
 
 ## Toolchain
@@ -15,6 +16,23 @@ unless stated otherwise.
 | shadcn-vue CLI | unpinned (`bunx --bun shadcn-vue@latest`) | used once to vendor components into `src/components/ui` |
 | tauri-driver | 2.2.0 | `ARG TAURI_DRIVER_VERSION` in Dockerfile (`cargo install --locked`); used by `scripts/smoke-native.ts` |
 | WebKitWebDriver (`webkit2gtk-driver`), Xvfb, xauth, D-Bus | Debian packages (webkit2gtk-driver 2.54.3 at image build) | Dockerfile apt packages, not version-pinned |
+
+## Android toolchain (`docker/android.Dockerfile`, Compose profile `android`)
+
+| Tool | Version | Source / pinning |
+|---|---|---|
+| JDK | Eclipse Temurin 27.0.1.1+4 | `ARG JDK_RELEASE`/`JDK_URL`, verified by `JDK_SHA256` |
+| Android SDK command-line tools | 24.0 (build 17093898) | `ARG CMDLINE_TOOLS_BUILD`, verified by the SHA-1 from Google's `repository2-3.xml` |
+| SDK platform | `platforms;android-37.0` (Android 17) | `ARG ANDROID_PLATFORM`; `compileSdk`/`targetSdk` 37 |
+| Build-tools | 37.0.0 | `ARG ANDROID_BUILD_TOOLS` |
+| NDK | r30 (30.0.16248370, 2026 LTS) | `ARG ANDROID_NDK`; exported as `NDK_HOME` |
+| Platform-tools | latest at image build (37.0.3) | `sdkmanager --install platform-tools`, not pinned |
+| Rust Android targets | `aarch64-linux-android` (release), `x86_64-linux-android` (emulator) | `rustup target add` |
+| Gradle (wrapper) | 9.9.2 | `src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties` (from the Tauri CLI 2.13.1 template) |
+| Android Gradle Plugin / Kotlin Gradle plugin | 9.5.2 / 2.2.10 | `src-tauri/gen/android/build.gradle.kts`, `buildSrc/build.gradle.kts` |
+| Android SDK levels | compileSdk 37, targetSdk 37, minSdk 24 | `src-tauri/gen/android/app/build.gradle.kts`; minSdk also in `tauri.conf.json` |
+| AndroidX / Material (app) | webkit 1.14.0, appcompat 1.7.1, activity-ktx 1.10.1, lifecycle-process 2.10.0, material 1.12.0 | `app/build.gradle.kts` dependencies (template defaults) |
+| Emulator (target `android-emulator`) | `emulator` latest stable + `system-images;android-37.0;google_apis;x86_64` | `ARG ANDROID_SYSTEM_IMAGE`; needs `/dev/kvm` |
 
 ## JavaScript runtime dependencies
 
