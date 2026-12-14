@@ -1,11 +1,11 @@
-name: tauri-vue-ui-lab
+name: tauri-vue-ui-template
 
 services:
   dev:
     build:
       context: ./docker
       dockerfile: toolchain.Dockerfile
-    image: tauri-vue-ui-lab-toolchain:local
+    image: tauri-vue-ui-template-toolchain:local
     working_dir: /app
     environment:
       # Bind mounts from Windows do not deliver inotify events; Vite polls instead.

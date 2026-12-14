@@ -1,0 +1,123 @@
+# Architecture
+
+Generated from the repository structure at commit `84f07ab` plus the uncommitted Phase 2 and
+Phase 3 working tree. Refresh when components or their relationships change.
+
+```mermaid
+flowchart TB
+  subgraph Frontend["Vue 3 frontend (src/) — runs in the system WebView"]
+    main["main.ts<br/>await initStorage() → Pinia + Router → mount"]
+    app["App.vue<br/>adaptive layout switch, Toaster, CommandPalette, ConfirmDialog"]
+    subgraph Layouts["layouts/"]
+      desktop["DesktopLayout<br/>SidebarProvider + AppSidebar + AppTopbar"]
+      mobile["MobileLayout<br/>MobileTopBar + MobileDrawer + MobileBottomNav"]
+    end
+    chrome["components/layout/<br/>sidebar · topbar · breadcrumbs · theme · notifications<br/>UserMenu (session-aware) · CommandPalette · Mobile*"]
+    shared["components/ shared · forms · charts · dashboard · editors · showcase<br/>native (playground cards) · files (DeviceFileBrowser)"]
+    ui["components/ui/<br/>shadcn-vue (reka-ui) primitives"]
+    pages["pages/<br/>dashboard · charts · components · tables · forms · calendar · kanban<br/>chat · files · media · editors · maps · auth · native · settings"]
+    navcfg["config/navigation.ts<br/>single source of truth for sections"]
+    router["router/routes.ts + pages.ts<br/>routes built from navigation; section → page map"]
+    data["data/<br/>seeded demo generators + pure helpers"]
+    lib["lib/<br/>random · demoData · export (CSV, native save) · format · markdown<br/>echarts registry · cssColor · worldMap · dates"]
+    stores["stores/<br/>appearance · settings · session · notifications · ui"]
+    composables["composables/<br/>usePersistentState · useNativeAction · useConfirm · useChartTheme<br/>usePlatform · useAppInfo · useBreadcrumbs · useActiveSection"]
+    subgraph Services["services/"]
+      storage["storage.ts<br/>appStorage: in-memory cache, ordered write-back,<br/>one-time localStorage import, resetDemoData"]
+      dbsvc["db.ts<br/>typed invoke() wrappers for Rust commands"]
+      native["native.ts<br/>dialog · fs · clipboard · notification · os · window<br/>global-shortcut · log wrappers + platform gating"]
+    end
+  end
+
+  subgraph Backend["Tauri 2 / Rust backend (src-tauri/)"]
+    rlib["lib.rs<br/>Builder: plugins, invoke handler, setup<br/>(open DB, create sandbox dir, tray on desktop)"]
+    cmds["commands/<br/>app.rs: app_info<br/>db.rs: kv_* · notes_* · activity_* · db_info/vacuum/reset<br/>system.rs: storage_info · read_recent_logs · ipc_ping · tray_*"]
+    dbmod["database/<br/>Database (Mutex&lt;Connection&gt;, WAL)<br/>migrations.rs (PRAGMA user_version) · repo.rs · seed.rs"]
+    migr["migrations/0001_init.sql<br/>settings · demo_state · notes · activity_log"]
+    tray["tray.rs (cfg desktop)<br/>Show / Hide / Quit"]
+    plugins["plugins: log · os · dialog · fs · persisted-scope<br/>clipboard-manager · notification · global-shortcut (desktop)"]
+    caps["capabilities/<br/>default.json (all platforms, fs scope $APPDATA/sandbox)<br/>desktop.json (windows, macOS, linux: window, shortcut, tray action)"]
+    buildrs["build.rs<br/>AppManifest: app commands need explicit allow-* grants"]
+  end
+
+  sqlite[("SQLite file<br/>$APPDATA/uitemplate.db")]
+  ls[("localStorage<br/>uitemplate:appearance (pre-paint)<br/>browser preview: settings + demo keys")]
+  fsys[("File system<br/>$APPDATA/sandbox + user-picked paths")]
+  osm(["OpenStreetMap tile server"])
+
+  main --> storage
+  main --> app --> desktop & mobile
+  desktop & mobile --> chrome --> ui
+  desktop & mobile --> pages --> shared --> ui
+  navcfg --> router & chrome & pages
+  router --> pages
+  pages --> data & lib & composables & stores
+  shared --> native & dbsvc
+  stores & composables --> storage
+  storage --> dbsvc
+  storage -- "browser preview" --> ls
+  stores -- "appearance" --> ls
+  lib --> native
+  dbsvc -- "invoke (IPC)" --> rlib --> cmds --> dbmod --> sqlite
+  migr --> dbmod
+  native -- "plugin IPC" --> plugins --> fsys
+  rlib --> tray & plugins
+  caps -. "permits" .-> cmds & plugins
+  buildrs -. "generates allow-* permissions" .-> caps
+  pages -- "Maps page: tile images" --> osm
+
+  subgraph Tooling["Tooling"]
+    bun["Bun 1.4.5<br/>install · scripts · vite · vitest · eslint · vue-tsc · tauri CLI"]
+    docker["Docker toolchain image<br/>+ Xvfb, D-Bus, WebKitWebDriver, tauri-driver"]
+    smoke["scripts/smoke-native.ts<br/>two launches via WebDriver, restart persistence"]
+    version["VERSION → package.json, tauri.conf.json, Cargo.toml<br/>scripts/version.ts · scripts/release-check.ts"]
+  end
+  docker --> bun --> smoke
+  bun --> Frontend
+  bun -- "tauri build: beforeBuildCommand = bun run build" --> Backend
+  smoke -. "drives" .-> Backend
+```
+
+## Responsibilities
+
+- **Navigation config** (`src/config/navigation.ts`) defines the 15 showcase sections. The router,
+  sidebar, mobile drawer, bottom bar, breadcrumbs and command palette all derive from it. Every
+  section now has a page in `src/router/pages.ts`.
+- **Persistence.** `services/storage.ts` provides `appStorage`, the storage object behind
+  `usePersistentState` (demo state, `uitemplate:demo:*`) and the settings store
+  (`uitemplate:settings`).
+  - **In the Tauri app:** `initStorage()` loads both SQLite key/value tables into memory before
+    the app mounts, so reads stay synchronous. Writes are coalesced per key and sent to Rust in
+    order. On first launch, data from earlier localStorage-only versions is imported once. If
+    SQLite fails, the app falls back to localStorage and reports the error in Settings → Database.
+  - **In a browser:** the same keys use localStorage.
+  - **Appearance** always stays in localStorage, because `index.html` reads it before first paint.
+- **Demo reset** (`resetDemoData`) flushes pending writes, then calls `db_reset_demo`. That
+  clears `demo_state`, re-seeds the demo notes and restarts the activity log, while keeping
+  settings. Finally it resets live stores.
+- **Database** (`src-tauri/src/database`). One connection runs behind a mutex, with WAL,
+  foreign keys and a busy timeout.
+  - **Migrations:** numbered `.sql` files are compiled in and tracked by `PRAGMA user_version`.
+    Each runs in its own transaction, and a schema newer than the build is refused.
+  - **Repository functions:** every value is bound as a parameter. Table names come only from a
+    fixed enum, and inputs are length-checked. LIKE wildcards in searches are escaped.
+- **Commands** are `async` (they run off the main thread) and return `AppError`, which is
+  serialised as a plain message.
+- **Native APIs** (`services/native.ts`) wrap the plugins. Every call either works or throws
+  `UnsupportedError` with a reason. Cards label themselves "Desktop + Android" or "Desktop only",
+  and desktop-only controls never call into the plugin on Android.
+- **Permissions.**
+  - `build.rs` declares an app manifest, so every app command needs an explicit `allow-*` grant.
+  - `default.json` grants explicit plugin permissions (no plugin-wide defaults except `core` and
+    `log`). It scopes file access without a dialog to `$APPDATA/sandbox/**`.
+  - Files and folders picked in dialogs are added to the scope. `persisted-scope` remembers them
+    across restarts.
+  - `desktop.json` (Windows, macOS, Linux only) grants window control, global shortcut and the
+    debug tray action.
+- **Exports** (`lib/export.ts`) use the native save dialog plus `fs` in the Tauri app, and a
+  browser download otherwise.
+- **Security.**
+  - **Markdown preview:** raw HTML is disabled, and the output is sanitised with DOMPurify.
+  - **CSV export:** fields are escaped per RFC 4180, and formula-like values are prefixed.
+  - **Remote origins:** the only one is OpenStreetMap tiles (images only).
+  - **Native code:** the tray test command refuses to run in release builds.

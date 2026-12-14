@@ -9,24 +9,29 @@ import { useActiveSection } from '@/composables/useActiveSection'
 import type { DeliveryPhase } from '@/types/navigation'
 import AboutSettings from './AboutSettings.vue'
 import AppearanceSettings from './AppearanceSettings.vue'
+import DatabaseSettings from './DatabaseSettings.vue'
+import DeveloperSettings from './DeveloperSettings.vue'
+import GeneralSettings from './GeneralSettings.vue'
+import LanguageSettings from './LanguageSettings.vue'
+import NotificationSettings from './NotificationSettings.vue'
+import StorageSettings from './StorageSettings.vue'
 
 const settings = findSection('settings')!
 const { slug } = useActiveSection()
 const current = computed(() => settings.children?.find((c) => c.slug === slug.value))
 
 const implemented: Record<string, { component: Component; props?: Record<string, unknown> }> = {
+  general: { component: GeneralSettings },
   appearance: { component: AppearanceSettings },
+  notifications: { component: NotificationSettings },
+  language: { component: LanguageSettings },
   about: { component: AboutSettings, props: { variant: 'about' } },
   updates: { component: AboutSettings, props: { variant: 'updates' } },
+  database: { component: DatabaseSettings },
+  storage: { component: StorageSettings },
+  developer: { component: DeveloperSettings },
 }
-const pendingPhase: Record<string, DeliveryPhase> = {
-  general: 2,
-  notifications: 2,
-  language: 2,
-  database: 3,
-  storage: 3,
-  developer: 3,
-}
+const pendingPhase: Record<string, DeliveryPhase> = {}
 </script>
 
 <template>

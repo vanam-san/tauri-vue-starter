@@ -16,9 +16,9 @@ export interface AppInfo {
 
 function browserInfo(): AppInfo {
   return {
-    name: 'Tauri Vue UI Lab',
+    name: 'Tauri Vue UI Template',
     version: __APP_VERSION__,
-    identifier: 'dev.uilab.tauri',
+    identifier: 'dev.uitemplate.tauri',
     os: 'browser',
     family: 'web',
     arch: 'unknown',

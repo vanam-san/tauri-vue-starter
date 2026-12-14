@@ -1,0 +1,124 @@
+# Technical log
+
+Derived from `git log`. History boundary: the repository's first commit is `84f07ab`; there is no
+earlier history.
+
+## 84f07ab59d3e3888464e171daeeb3521e8d2f7dc — chore: initial commit
+
+- **Date:** 2026-12-14 07:38:00 +0530
+- **Scope:** 249 files added (+12,525 lines). Every file has status `A` (added).
+- **Changed paths (grouped):**
+  - `A` planning documents: `MASTER_PROMPT.md`, `PROJECT_SHEET.md`, `IMPLEMENTATION_PLAN.md`,
+    `ACCEPTANCE_CHECKLIST.md`, `RELEASE_SPEC.md`, `PROJECT_STATUS.md`, `AGENTS.md`, `README.md`
+  - `A` toolchain: `.bun-version`, `bunfig.toml`, `package.json`, `bun.lock`, `compose.yaml`,
+    `docker/toolchain.Dockerfile`, `scripts/docker.ps1`, `.gitignore`
+  - `A` frontend config: `index.html`, `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`,
+    `eslint.config.js`, `components.json`, `public/favicon.svg`
+  - `A` frontend source: `src/**` (176 files: app shell, layouts, layout components, shadcn-vue
+    UI primitives, pages, stores, composables, config, styles, tests)
+  - `A` backend: `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/build.rs`,
+    `src-tauri/src/{main.rs,lib.rs,commands/**}`, `src-tauri/tauri.conf.json`,
+    `src-tauri/capabilities/default.json`, `src-tauri/app-icon.svg`, `src-tauri/icons/**`
+  - `A` version management: `VERSION`, `scripts/version.ts`, `scripts/release-check.ts`
+- **Description:** Phase 0 and Phase 1 foundation. Adds a Docker-based Linux toolchain (Bun 1.4.5,
+  Rust 1.100.1, WebKitGTK 4.1). Scaffolds Vue 3 + TypeScript + Vite with Tailwind CSS 4 and
+  shadcn-vue, and Tauri 2 with Bun build hooks and a least-privilege capability. Adds the adaptive
+  desktop and mobile layouts, a theme system with persisted mode, accent and radius, a command
+  palette, notification center, routes for all 15 sections, and Settings → Appearance/About/
+  Updates. Adds unit tests and Phase 1 version scripts.
+
+## Uncommitted working-tree changes (Phase 0/1 docs + Phase 2)
+
+Not yet committed; reconcile with commit IDs on the next refresh.
+
+- **Phase 0/1 documentation:** `A` `doc/*`, `A` `CHANGELOG.md`, `M` `README.md`.
+- **Phase 2 UI-only sections:**
+  - `M` `package.json`, `bun.lock`: chart, form, table, editor, calendar, drag-and-drop and map
+    libraries (see `doc/tech-stack.md`).
+  - `M` `src-tauri/tauri.conf.json`: CSP `img-src` allows `https://tile.openstreetmap.org`.
+  - `M` `eslint.config.js`: allows `any` in vendored `src/components/ui/**`; disables
+    `vue/require-default-prop`.
+  - `M` `src/App.vue` (global `ConfirmDialog`), `src/router/*` (page map, start-page redirect),
+    `src/config/navigation.ts` (Files and Forms entries), `src/stores/notifications.ts` (demo
+    reset), `src/components/layout/UserMenu.vue` (demo session), `src/pages/settings/SettingsPage.vue`,
+    `src/styles/main.css` (reduced-motion rules), `src/__tests__/navigation.test.ts` (longer timeout).
+  - `A` `src/pages/{dashboard,charts,components,tables,forms,calendar,kanban,chat,files,media,editors,maps,auth}/**`,
+    `src/pages/settings/{General,Notification,Language}Settings.vue`.
+  - `A` `src/data/*`, `src/lib/{random,demoData,export,format,markdown,echarts,cssColor,worldMap,dates}.ts`,
+    `src/composables/{usePersistentState,useConfirm,useChartTheme}.ts`, `src/stores/{settings,session}.ts`,
+    `src/config/settings.ts`, `src/types/{forms,editors}.ts`.
+  - `A` `src/components/{charts,dashboard,editors,forms,showcase}/**`, shared `ConfirmDialog`,
+    `DemoBadge`, `StatCard`, and 25 vendored shadcn-vue components under `src/components/ui/`.
+  - `A` `src/__tests__/phase2.test.ts`.
+- **Description:** Builds every UI-only section as a working page backed by seeded,
+  locally persisted demo data. Native file system, SQLite, storage and developer settings remain
+  in Phase 3.
+
+## Uncommitted working-tree changes (Phase 3: native integration)
+
+Not yet committed; reconcile with commit IDs on the next refresh. The working tree also contains
+a project rename from "Tauri Vue UI Lab" to "Tauri Vue UI Template" (`uilab` → `uitemplate`
+keys, crate `tauri-vue-ui-template`, identifier `dev.uitemplate.tauri`) made alongside Phase 3.
+Phase 3 files follow the new names.
+
+- **Rust backend:**
+  - `M` `src-tauri/Cargo.toml`, `Cargo.lock`: rusqlite (bundled) and the Tauri plugins dialog,
+    fs, persisted-scope, clipboard-manager, notification, os and global-shortcut (desktop
+    targets only). Adds the `tray-icon` feature and tempfile for tests.
+  - `M` `src-tauri/build.rs`: an app manifest listing 18 commands.
+  - `M` `src-tauri/src/lib.rs`: plugins, handlers, DB open, sandbox directory and tray setup.
+  - `M` `src-tauri/src/commands/mod.rs`.
+  - `A` `src-tauri/src/{error.rs,tray.rs}`, `src-tauri/src/models/mod.rs`,
+    `src-tauri/src/database/{mod,migrations,repo,seed}.rs`,
+    `src-tauri/src/commands/{db,system}.rs`, `src-tauri/migrations/0001_init.sql`.
+  - `M` `src-tauri/capabilities/default.json`; `A` `src-tauri/capabilities/desktop.json`.
+- **Frontend:**
+  - `M` `package.json` and `bun.lock` add the seven `@tauri-apps/plugin-*` packages and a
+    `smoke:native` script.
+  - `A` `src/services/{db,storage,native}.ts`, `src/composables/useNativeAction.ts`,
+    `src/components/native/*` (7 cards), `src/components/files/DeviceFileBrowser.vue`,
+    `src/pages/native/NativePage.vue` and
+    `src/pages/settings/{Database,Storage,Developer}Settings.vue`.
+  - `M` `src/main.ts`: hydrates storage before mount. `M` `index.html`: loading indicator.
+  - `M` `src/composables/usePersistentState.ts` and `src/stores/settings.ts` now use
+    `appStorage`.
+  - `M` `src/lib/demoData.ts` and `src/pages/settings/GeneralSettings.vue`: SQLite-aware reset.
+  - `M` `src/lib/export.ts` adds the native save dialog. The callers in Dashboard, Tables, Media,
+    EChart and Files now await the result.
+  - `M` `src/pages/files/FilesPage.vue`: Demo and "This device" tabs.
+  - `M` `src/pages/settings/SettingsPage.vue` and `src/router/pages.ts`.
+- **Tests and tooling:**
+  - `A` `src/__tests__/phase3.test.ts`; `M` `src/__tests__/phase2.test.ts`, which now expects
+    every section to have a page.
+  - `A` `scripts/smoke-native.ts`.
+  - `M` `docker/toolchain.Dockerfile` adds Xvfb, xauth, D-Bus, `webkit2gtk-driver` and
+    tauri-driver 2.2.0.
+- **Description:** Adds a local SQLite database with migrations, parameterized CRUD, demo records,
+  activity history and reset. Moves settings and all demo state from localStorage to SQLite behind
+  the existing persistence contract, with a one-time import. Adds a Native Playground with app and
+  platform info, file dialogs and sandbox I/O, clipboard, notifications, window controls, tray,
+  global shortcut, logging and network status. Adds real-folder browsing in the File Manager,
+  native save for exports, and the Settings → Database, Storage and Developer pages. Grants
+  least-privilege capabilities, with desktop-only permissions kept in their own file.
+
+## Uncommitted working-tree changes (repository and community files)
+
+Not yet committed; reconcile with commit IDs on the next refresh.
+
+- **Changed paths:**
+  - `A` `LICENSE` (MIT), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `CONTRIBUTING.md`,
+    `SECURITY.md`, `SUPPORT.md`.
+  - `A` `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.yml`,
+    `.github/PULL_REQUEST_TEMPLATE.md`, `.github/CODEOWNERS`.
+  - `A` `.gitattributes`.
+  - `M` `AGENTS.md` (rewritten as a combined, published file); `M` `.gitignore`;
+    `M` `PROJECT_SHEET.md` (status and license lines).
+  - `D` (untracked, kept locally and ignored) `MASTER_PROMPT.md`, `IMPLEMENTATION_PLAN.md`,
+    `ACCEPTANCE_CHECKLIST.md`, `RELEASE_SPEC.md`, `PROJECT_STATUS.md`.
+  - `M` `package.json` (`description`, `license`, `repository`), `src-tauri/Cargo.toml`
+    (`repository`), `README.md` (Contributing and License sections), `CHANGELOG.md`.
+- **Description:** Publishes the project under the MIT license with community health files and
+  GitHub issue/PR templates. Security reports go through GitHub private vulnerability reporting.
+  A single `AGENTS.md` and `PROJECT_SHEET.md` are published; the other agent planning documents
+  stay local. `.gitignore` is reorganised (narrower Android `build/` rule, bundle output, local
+  SQLite files) and `.gitattributes` pins LF line endings with CRLF for Windows scripts.
