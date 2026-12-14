@@ -15,10 +15,11 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# Eclipse Temurin JDK 27 (latest GA). Pinned by release and verified by SHA-256.
-ARG JDK_RELEASE=27.0.1.1+4
-ARG JDK_URL=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz
-ARG JDK_SHA256=005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107
+# Eclipse Temurin JDK 25 (current LTS). Pinned by release and verified by SHA-256.
+# Keep the major version in step with JAVA_VERSION in .github/workflows/release.yml.
+ARG JDK_RELEASE=25.0.5.1+2
+ARG JDK_URL=https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+ARG JDK_SHA256=760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0
 ENV JAVA_HOME=/opt/jdk
 RUN curl -fsSL "${JDK_URL}" -o /tmp/jdk.tar.gz \
     && echo "${JDK_SHA256}  /tmp/jdk.tar.gz" | sha256sum -c - \
