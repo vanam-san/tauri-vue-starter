@@ -144,6 +144,8 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    /* No double-tap zoom delay on touch screens. */
+    touch-action: manipulation;
   }
   body {
     @apply bg-background text-foreground antialiased;

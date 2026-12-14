@@ -94,8 +94,9 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - Use `bun run version:show|patch|minor|major` and `bun run release:check`. Never silently
   overwrite an existing release or tag.
 - Every distributed artifact includes the version and real architecture in its filename, for
-  example `Tauri-Vue-UI-Template_1.0.0_x64-setup.exe`, `Tauri-Vue-UI-Template_1.0.0_amd64.AppImage`
-  or `Tauri-Vue-UI-Template_1.0.0_arm64-v8a.apk`. Never publish generic names such as
+  example `Tauri_Vue_UI_Template_1.0.0_x64-setup.exe`, `Tauri_Vue_UI_Template_1.0.0_amd64.AppImage`
+  or `Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk` (underscores, no spaces; `bun run bundles:collect`
+  produces them). Never publish generic names such as
   `setup.exe` or `app.apk`.
 - Release gates: the tag matches `VERSION`; all version files agree; only real build outputs are
   collected; SHA256 checksums and the JSON release manifest are computed from those outputs; a
