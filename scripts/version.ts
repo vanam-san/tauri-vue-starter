@@ -1,23 +1,94 @@
 /**
- * Version management entry point (`bun run version:*`).
+ * Version management (`bun run version:show|patch|minor|major`).
  *
- * Phase 1 implements `show` only. Bumping and synchronising package.json,
- * tauri.conf.json, Cargo.toml and Android versionCode is Phase 5 work; until
- * then the bump commands fail loudly instead of pretending to succeed.
+ *   show              print VERSION
+ *   android-code      print the Android versionCode derived from VERSION
+ *   patch|minor|major bump VERSION and synchronise package.json, tauri.conf.json,
+ *                     Cargo.toml and Cargo.lock; move the CHANGELOG [Unreleased]
+ *                     notes under the new version
+ *   changelog         move the [Unreleased] notes under the current VERSION without
+ *                     bumping (for a version that was never released, e.g. 1.0.0)
+ *
+ * Options for bumps and changelog: --dry-run (print the plan, write nothing), --date YYYY-MM-DD
+ * (changelog date, default today in UTC), --root <dir> (operate on another checkout).
+ *
+ * A bump refuses to run when the version files disagree, when the new version
+ * already has a git tag or a changelog section, or when there are no unreleased
+ * notes, so an existing release is never silently overwritten.
  */
-import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gitTags, readAllVersions, readText, readVersionFile, VERSION_SOURCES, writeText } from './lib/version-sources.ts'
+import { androidVersionCode, bumpVersion, releaseTagVersions, rollChangelog, type BumpPart } from './lib/versioning.ts'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
-const command = process.argv[2] ?? 'show'
-const version = readFileSync(`${root}VERSION`, 'utf8').trim()
+const args = process.argv.slice(2)
+const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
+const command = args.find((a, i) => !a.startsWith('--') && !['--date', '--root'].includes(args[i - 1] ?? '')) ?? 'show'
+const root = resolve(option('--root') ?? fileURLToPath(new URL('..', import.meta.url)))
+const dryRun = args.includes('--dry-run')
+
+function fail(message: string): never {
+  console.error(`FAIL ${message}`)
+  process.exit(1)
+}
+
+const current = readVersionFile(root)
 
 if (command === 'show') {
-  console.log(version)
-} else if (['patch', 'minor', 'major'].includes(command)) {
-  console.error(`version:${command} is not implemented yet (scheduled for Phase 5). Current version: ${version}`)
-  process.exit(2)
+  console.log(current)
+} else if (command === 'android-code') {
+  console.log(androidVersionCode(current))
+} else if (command === 'patch' || command === 'minor' || command === 'major') {
+  bump(command)
+} else if (command === 'changelog') {
+  releaseCurrent()
 } else {
-  console.error(`Unknown command "${command}". Use: show | patch | minor | major`)
+  console.error(`Unknown command "${command}". Use: show | android-code | patch | minor | major | changelog`)
   process.exit(1)
+}
+
+function checkTagFree(version: string) {
+  const tags = gitTags(root)
+  if (tags === undefined) console.warn('warn: git tags unavailable; cannot check for an existing release tag')
+  else if (releaseTagVersions(tags).includes(version)) fail(`tag v${version} already exists; refusing to reuse a released version`)
+}
+
+function rolledChangelog(version: string): string {
+  try {
+    return rollChangelog(readText(root, 'CHANGELOG.md'), version, option('--date') ?? new Date().toISOString().slice(0, 10))
+  } catch (e) {
+    fail((e as Error).message)
+  }
+}
+
+/** Moves the [Unreleased] notes under the current, not yet released VERSION (e.g. the first release). */
+function releaseCurrent() {
+  checkTagFree(current)
+  const changelog = rolledChangelog(current)
+  if (!dryRun) writeText(root, 'CHANGELOG.md', changelog)
+  console.log(`${dryRun ? 'would update' : 'updated'} CHANGELOG.md: [Unreleased] notes moved under [${current}]`)
+}
+
+function bump(part: BumpPart) {
+  const mismatched = readAllVersions(root).filter(([, v]) => v !== current)
+  for (const [path, v] of mismatched) console.error(`FAIL ${path}: ${v ?? '(missing)'} (VERSION is ${current})`)
+  if (mismatched.length) fail('version files disagree; fix them (bun run release:check) before bumping')
+
+  const next = bumpVersion(current, part)
+  const code = androidVersionCode(next)
+
+  checkTagFree(next)
+  const changelog = rolledChangelog(next)
+
+  const writes: [string, string][] = [['VERSION', `${next}\n`]]
+  for (const source of VERSION_SOURCES) writes.push([source.path, source.write(readText(root, source.path), next)])
+  writes.push(['CHANGELOG.md', changelog])
+
+  console.log(`${current} → ${next} (${part}); Android versionCode ${androidVersionCode(current)} → ${code}`)
+  for (const [path, text] of writes) {
+    if (!dryRun) writeText(root, path, text)
+    console.log(`${dryRun ? 'would update' : 'updated'} ${path}`)
+  }
+  if (dryRun) console.log('Dry run: nothing was written.')
+  else console.log(`Next: review the diff, commit, then tag v${next} after merging.`)
 }

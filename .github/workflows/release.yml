@@ -1,0 +1,331 @@
+# Release pipeline.
+#
+# Push a tag vX.Y.Z (matching VERSION) to build every platform, collect the outputs
+# under versioned names, compute SHA256 checksums and the JSON manifest from the
+# real files, and create a DRAFT GitHub release. A maintainer reviews and publishes
+# the draft. Any failed target fails the run; nothing partial is released.
+#
+# Run it by hand (workflow_dispatch) for a dry run: the same builds and checks, with
+# the packages uploaded as workflow artifacts and no release created.
+#
+# Signing is optional and taken only from repository secrets (see README → Releases).
+# Packages built without signing credentials are named `…_unsigned`.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Keep in step with docker/toolchain.Dockerfile and docker/android.Dockerfile.
+  RUST_TOOLCHAIN: 1.100.1
+  JAVA_VERSION: '25' # LTS; same major as docker/android.Dockerfile
+  ANDROID_PLATFORM: platforms;android-37.0
+  ANDROID_BUILD_TOOLS: 37.0.0
+  ANDROID_NDK: 30.0.16248370
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate:
+    name: Validate version and tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      publish: ${{ steps.mode.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all tags, so the version can be compared with earlier releases
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - id: mode
+        name: Check versions, tag and changelog
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            bun run release:check --release --tag "$GITHUB_REF_NAME" --notes release-notes.md
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            bun run release:check
+            echo "Dry run from $GITHUB_REF_NAME: no release will be created." > release-notes.md
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Refuse to replace an existing release
+        if: steps.mode.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release for $GITHUB_REF_NAME already exists; it will not be overwritten."
+            exit 1
+          fi
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  desktop:
+    name: Build ${{ matrix.name }}
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+            require: nsis:x64,msi:x64
+          - name: macos-aarch64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: app,dmg
+            require: dmg:aarch64
+          - name: macos-x64
+            os: macos-latest # Apple Silicon runner, cross-compiling for Intel
+            target: x86_64-apple-darwin
+            bundles: app,dmg
+            require: dmg:x64
+          - name: linux-amd64
+            os: ubuntu-22.04 # older glibc, so the AppImage runs on more distributions
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb,rpm
+            require: appimage:amd64,deb:amd64,rpm:x86_64
+    defaults:
+      run:
+        shell: bash
+    env:
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Linux prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential file pkg-config xdg-utils libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev \
+            librsvg2-dev libayatana-appindicator3-dev libxdo-dev rpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: release-${{ matrix.target }}
+      - run: bun install --frozen-lockfile
+
+      - name: Windows code signing (Authenticode)
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          $config = Join-Path $env:RUNNER_TEMP 'tauri.signing.json'
+          @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; timestampUrl = 'http://timestamp.digicert.com' } } } |
+            ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $config
+          "SIGNING_CONFIG=$config" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "PACKAGES_SIGNED=true" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: macOS code signing and notarization
+        if: runner.os == 'macOS' && env.HAS_APPLE_CERT == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        # The Tauri bundler imports the certificate and notarizes when these are set.
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -n "${!name}" ]; then
+              delimiter="EOF_$(openssl rand -hex 8)"
+              printf '%s<<%s\n%s\n%s\n' "$name" "$delimiter" "${!name}" "$delimiter" >> "$GITHUB_ENV"
+            fi
+          done
+          echo "KEYCHAIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "PACKAGES_SIGNED=true" >> "$GITHUB_ENV"
+
+      - name: Build ${{ matrix.bundles }}
+        run: |
+          args=(--target "${{ matrix.target }}" --bundles "${{ matrix.bundles }}")
+          if [ -n "${SIGNING_CONFIG:-}" ]; then args+=(--config "$SIGNING_CONFIG"); fi
+          bun run tauri build "${args[@]}"
+
+      - name: Collect versioned packages
+        run: |
+          if [ "${PACKAGES_SIGNED:-false}" = "true" ]; then
+            bun run bundles:collect
+          else
+            echo "::warning::No signing credentials for ${{ matrix.name }}; packages are marked _unsigned."
+            bun run bundles:collect --unsigned
+          fi
+          bun run release:manifest --check --release --require "${{ matrix.require }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.name }}
+          path: dist-artifacts/*
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Build android-arm64
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: release-aarch64-linux-android
+      - name: Install Android SDK platform, build-tools and NDK
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$ANDROID_NDK"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK" >> "$GITHUB_ENV"
+      - run: bun install --frozen-lockfile
+
+      - name: Android release signing
+        if: env.HAS_ANDROID_KEYSTORE == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        # Read by src-tauri/gen/android/app/build.gradle.kts.
+        run: |
+          keystore="$RUNNER_TEMP/release.keystore"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build APK and AAB (arm64)
+        run: bun run tauri android build --ci --apk --aab --target aarch64
+
+      - name: Collect versioned packages
+        run: |
+          if [ "$HAS_ANDROID_KEYSTORE" != "true" ]; then
+            echo "::warning::No Android keystore; the APK and AAB are unsigned and marked _unsigned."
+          fi
+          bun run bundles:collect
+          bun run release:manifest --check --release --require "apk:arm64-v8a,aab:arm64-v8a"
+
+      - name: Check the APK's own version
+        run: |
+          aapt2="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt2"
+          expected_name="$(bun scripts/version.ts show)"
+          expected_code="$(bun scripts/version.ts android-code)"
+          for apk in dist-artifacts/*.apk; do
+            badging="$("$aapt2" dump badging "$apk" | head -n 1)"
+            echo "$apk: $badging"
+            echo "$badging" | grep -q "versionCode='$expected_code'" || { echo "::error::$apk versionCode is not $expected_code"; exit 1; }
+            echo "$badging" | grep -q "versionName='$expected_name'" || { echo "::error::$apk versionName is not $expected_name"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-android-arm64
+          path: dist-artifacts/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Checksums, manifest and draft release
+    needs: [validate, desktop, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the draft release (tag runs only)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # Package artifacts are named release-<platform>-<arch>; the pattern leaves out
+      # release-notes and release-checksums.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*-*
+          path: dist-artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: .
+      - name: Name gate, checksums and manifest
+        run: |
+          args=(--release --require "nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then args+=(--tag "$GITHUB_REF_NAME"); fi
+          bun run release:manifest "${args[@]}"
+          (cd dist-artifacts && sha256sum --check --strict SHA256SUMS.txt)
+          ls -l dist-artifacts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checksums
+          path: |
+            dist-artifacts/SHA256SUMS.txt
+            dist-artifacts/release-manifest.json
+          if-no-files-found: error
+      - name: Create draft GitHub release
+        if: needs.validate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist-artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag \
+            --title "Tauri Vue UI Template $GITHUB_REF_NAME" \
+            --notes-file release-notes.md
+          echo "Draft release $GITHUB_REF_NAME created. Review it on GitHub and publish it manually."

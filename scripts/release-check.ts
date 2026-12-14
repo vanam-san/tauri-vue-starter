@@ -1,29 +1,83 @@
 /**
  * Release validation (`bun run release:check`).
  *
- * Phase 1 checks that VERSION, package.json, tauri.conf.json and Cargo.toml
- * agree. Tag, changelog and Android versionCode checks arrive in Phase 5.
+ * Always checks that VERSION is MAJOR.MINOR.PATCH, that package.json,
+ * tauri.conf.json, Cargo.toml and Cargo.lock all carry it, and that it yields a
+ * valid Android versionCode.
+ *
+ *   --tag vX.Y.Z  the tag must name VERSION (in CI: GITHUB_REF_NAME when GITHUB_REF_TYPE=tag)
+ *   --release     also require a non-empty CHANGELOG section for VERSION and a version
+ *                 newer than every other vX.Y.Z tag, so the Android versionCode increases
+ *   --notes <file> write that CHANGELOG section to <file> (for the GitHub release body)
  */
-import { readFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { gitTags, readAllVersions, readText, readVersionFile } from './lib/version-sources.ts'
+import {
+  androidVersionCode,
+  changelogSection,
+  checkNewerThanReleases,
+  parseSemver,
+  releaseTagVersions,
+  versionFromTag,
+} from './lib/versioning.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const read = (path: string) => readFileSync(`${root}${path}`, 'utf8')
+const args = process.argv.slice(2)
+const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
+const release = args.includes('--release')
+const tag = option('--tag') ?? (process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : undefined)
+const notesFile = option('--notes')
 
-const expected = read('VERSION').trim()
-const cargoMatch = read('src-tauri/Cargo.toml').match(/^version\s*=\s*"([^"]+)"/m)
-const found: Record<string, string | undefined> = {
-  'package.json': JSON.parse(read('package.json')).version,
-  'src-tauri/tauri.conf.json': JSON.parse(read('src-tauri/tauri.conf.json')).version,
-  'src-tauri/Cargo.toml': cargoMatch?.[1],
+const problems: string[] = []
+const ok = (message: string) => console.log(`ok   ${message}`)
+const check = (problem: string | undefined, message: string) => (problem ? problems.push(problem) : ok(message))
+const attempt = (fn: () => string): string | undefined => {
+  try {
+    ok(fn())
+    return undefined
+  } catch (e) {
+    return (e as Error).message
+  }
 }
 
-const mismatches = Object.entries(found).filter(([, v]) => v !== expected)
-for (const [file, v] of Object.entries(found)) {
-  console.log(`${v === expected ? 'ok  ' : 'FAIL'} ${file}: ${v ?? '(missing)'}`)
+const expected = readVersionFile(root)
+const semverProblem = attempt(() => (parseSemver(expected), `VERSION: ${expected}`))
+if (semverProblem) problems.push(`VERSION: ${semverProblem}`)
+
+for (const [path, found] of readAllVersions(root)) {
+  check(found === expected ? undefined : `${path}: ${found ?? '(missing)'} does not match VERSION ${expected}`, `${path}: ${found}`)
 }
-if (mismatches.length) {
-  console.error(`Version mismatch: VERSION is ${expected}`)
+
+if (!semverProblem) {
+  const p = attempt(() => `Android versionCode: ${androidVersionCode(expected)} (versionName ${expected})`)
+  if (p) problems.push(p)
+}
+
+if (tag !== undefined) {
+  const p = attempt(() => {
+    const tagVersion = versionFromTag(tag)
+    if (tagVersion !== expected) throw new Error(`tag ${tag} does not match VERSION ${expected}`)
+    return `tag ${tag} matches VERSION`
+  })
+  if (p) problems.push(p)
+}
+
+if (release && !semverProblem) {
+  const section = changelogSection(readText(root, 'CHANGELOG.md'), expected)
+  check(section ? undefined : `CHANGELOG.md has no non-empty "## [${expected}]" section`, `CHANGELOG.md has release notes for ${expected}`)
+  if (section && notesFile) writeFileSync(notesFile, `${section}\n`)
+
+  const tags = gitTags(root)
+  if (tags === undefined) problems.push('git tags unavailable; cannot confirm this version is newer than earlier releases')
+  else {
+    const versions = releaseTagVersions(tags)
+    check(checkNewerThanReleases(expected, versions), `newer than earlier releases (${versions.filter((v) => v !== expected).map((v) => `v${v}`).join(', ') || 'none'})`)
+  }
+}
+
+if (problems.length) {
+  for (const p of problems) console.error(`FAIL ${p}`)
   process.exit(1)
 }
-console.log(`All version sources match ${expected}. (Tag/changelog/Android checks: Phase 5)`)
+console.log(`Release check passed for ${expected}${tag ? ` (tag ${tag})` : ''}${release ? ' in release mode' : ''}.`)

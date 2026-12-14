@@ -1,0 +1,413 @@
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { parseDesktopBundle, releaseBaseName, releaseFileName, type BundleName } from '../../scripts/lib/bundle-names'
+import { buildManifest, missingRequirements, parseReleaseFileName, sha256SumsText } from '../../scripts/lib/release-manifest'
+import {
+  androidVersionCode,
+  bumpVersion,
+  changelogSection,
+  checkNewerThanReleases,
+  compareSemver,
+  readCargoLockVersion,
+  readCargoTomlVersion,
+  readJsonVersion,
+  releaseTagVersions,
+  rollChangelog,
+  setCargoLockVersion,
+  setCargoTomlVersion,
+  setJsonVersion,
+  versionFromTag,
+} from '../../scripts/lib/versioning'
+
+const root = join(__dirname, '../..')
+const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const BASE = 'Tauri_Vue_UI_Template'
+const PRODUCT = 'Tauri Vue UI Template'
+
+describe('semantic version bumps', () => {
+  it.each([
+    ['1.0.0', 'patch', '1.0.1'],
+    ['1.0.0', 'minor', '1.1.0'],
+    ['1.0.0', 'major', '2.0.0'],
+    ['1.2.3', 'minor', '1.3.0'],
+    ['1.2.3', 'major', '2.0.0'],
+    ['0.9.9', 'patch', '0.9.10'],
+  ] as const)('%s + %s → %s', (from, part, to) => {
+    expect(bumpVersion(from, part)).toBe(to)
+  })
+
+  it('rejects anything but MAJOR.MINOR.PATCH', () => {
+    for (const bad of ['1.0', '1.0.0-beta.1', 'v1.0.0', '01.0.0', '1.0.0+build', '']) {
+      expect(() => bumpVersion(bad, 'patch')).toThrow()
+    }
+  })
+
+  it('compares versions numerically', () => {
+    expect(compareSemver('1.10.0', '1.9.9')).toBeGreaterThan(0)
+    expect(compareSemver('2.0.0', '10.0.0')).toBeLessThan(0)
+    expect(compareSemver('1.0.0', '1.0.0')).toBe(0)
+  })
+})
+
+describe('Android versionCode', () => {
+  it('matches the Tauri CLI formula (1.0.0 → 1000000, as aapt2 reported in Phase 4)', () => {
+    expect(androidVersionCode('1.0.0')).toBe(1_000_000)
+    expect(androidVersionCode('1.2.3')).toBe(1_002_003)
+    expect(androidVersionCode('0.0.1')).toBe(1)
+  })
+
+  it('always increases with patch, minor and major bumps', () => {
+    let version = '1.0.0'
+    for (const part of ['patch', 'patch', 'minor', 'patch', 'major', 'minor'] as const) {
+      const next = bumpVersion(version, part)
+      expect(androidVersionCode(next)).toBeGreaterThan(androidVersionCode(version))
+      version = next
+    }
+  })
+
+  it('refuses versions that would break monotonic or exceed the Play limit', () => {
+    expect(() => androidVersionCode('1.1000.0')).toThrow(/below 1000/)
+    expect(() => androidVersionCode('1.0.1000')).toThrow(/below 1000/)
+    expect(() => androidVersionCode('2101.0.0')).toThrow(/outside/)
+    expect(() => androidVersionCode('0.0.0')).toThrow(/outside/)
+  })
+})
+
+describe('tags and earlier releases', () => {
+  it('reads only vX.Y.Z tags', () => {
+    expect(versionFromTag('v1.2.3')).toBe('1.2.3')
+    for (const bad of ['1.2.3', 'v1.2', 'v1.2.3-rc.1', 'release-1.2.3']) expect(() => versionFromTag(bad)).toThrow()
+    expect(releaseTagVersions(['v1.10.0', 'v1.2.0', 'nightly', 'v1.9.0'])).toEqual(['1.2.0', '1.9.0', '1.10.0'])
+  })
+
+  it('requires a release to be newer than every other release tag', () => {
+    expect(checkNewerThanReleases('1.0.0', [])).toBeUndefined()
+    expect(checkNewerThanReleases('1.1.0', ['1.0.0'])).toBeUndefined()
+    expect(checkNewerThanReleases('1.1.0', ['1.0.0', '1.1.0'])).toBeUndefined() // its own tag
+    expect(checkNewerThanReleases('1.0.1', ['1.0.0', '1.1.0'])).toMatch(/not newer than the existing release v1\.1\.0/)
+  })
+})
+
+describe('version file rewrites', () => {
+  const pkg = '{\n  "name": "x",\n  "version": "1.0.0",\n  "engines": {\n    "version": "keep"\n  }\n}\n'
+  const cargo = '[package]\nname = "tauri-vue-ui-template"\nversion = "1.0.0"\n\n[dependencies]\nserde = { version = "1.0" }\nfoo = "1"\n'
+  const lock =
+    '[[package]]\nname = "serde"\nversion = "1.0.0"\n\n[[package]]\nname = "tauri-vue-ui-template"\nversion = "1.0.0"\ndependencies = [\n "serde",\n]\n\n[[package]]\nname = "tauri-vue-ui-template-extra"\nversion = "1.0.0"\n'
+
+  it('changes only the top-level JSON version', () => {
+    const out = setJsonVersion(pkg, '1.0.1')
+    expect(readJsonVersion(out)).toBe('1.0.1')
+    expect(out).toContain('"version": "keep"')
+    expect(out.replace('1.0.1', '1.0.0')).toBe(pkg)
+  })
+
+  it('changes only the [package] version in Cargo.toml', () => {
+    const out = setCargoTomlVersion(cargo, '2.0.0')
+    expect(readCargoTomlVersion(out)).toBe('2.0.0')
+    expect(out).toContain('serde = { version = "1.0" }')
+    expect(out.replace('2.0.0', '1.0.0')).toBe(cargo)
+  })
+
+  it("changes only the crate's own Cargo.lock entry", () => {
+    const out = setCargoLockVersion(lock, 'tauri-vue-ui-template', '1.1.0')
+    expect(readCargoLockVersion(out, 'tauri-vue-ui-template')).toBe('1.1.0')
+    expect(readCargoLockVersion(out, 'serde')).toBe('1.0.0')
+    expect(readCargoLockVersion(out, 'tauri-vue-ui-template-extra')).toBe('1.0.0')
+    expect(() => setCargoLockVersion(lock, 'missing-crate', '1.1.0')).toThrow(/0 entries/)
+  })
+
+  it('reads the real repository files', () => {
+    const version = read('VERSION').trim()
+    expect(readJsonVersion(read('package.json'))).toBe(version)
+    expect(readJsonVersion(read('src-tauri/tauri.conf.json'))).toBe(version)
+    expect(readCargoTomlVersion(read('src-tauri/Cargo.toml'))).toBe(version)
+    expect(readCargoLockVersion(read('src-tauri/Cargo.lock'), 'tauri-vue-ui-template')).toBe(version)
+  })
+})
+
+describe('CHANGELOG rollover', () => {
+  const log = '# Changelog\n\nIntro.\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n\n## [1.0.0] - 2026-01-01\n\n- First.\n'
+
+  it('moves the unreleased notes under the new version', () => {
+    const out = rollChangelog(log, '1.1.0', '2026-12-15')
+    expect(out).toContain('## [Unreleased]\n\n## [1.1.0] - 2026-12-15\n\n### Added\n\n- A thing.')
+    expect(changelogSection(out, 'Unreleased')).toBe('')
+    expect(changelogSection(out, '1.1.0')).toBe('### Added\n\n- A thing.')
+    expect(changelogSection(out, '1.0.0')).toBe('- First.')
+  })
+
+  it('refuses an existing version, empty notes and bad dates', () => {
+    expect(() => rollChangelog(log, '1.0.0', '2026-12-15')).toThrow(/already has a section/)
+    const empty = rollChangelog(log, '1.1.0', '2026-12-15')
+    expect(() => rollChangelog(empty, '1.2.0', '2026-12-15')).toThrow(/empty/)
+    expect(() => rollChangelog(log, '1.1.0', '15/12/2026')).toThrow(/YYYY-MM-DD/)
+    expect(() => rollChangelog('# Changelog\n', '1.1.0', '2026-12-15')).toThrow(/no "## \[Unreleased\]"/)
+  })
+
+  it('finds the real changelog [Unreleased] section', () => {
+    expect(changelogSection(read('CHANGELOG.md'), 'Unreleased')).toBeTruthy()
+  })
+})
+
+describe('release file name gate', () => {
+  it.each([
+    ['Tauri_Vue_UI_Template_1.0.0_x64-setup.exe', 'windows', 'nsis', 'x64', true],
+    ['Tauri_Vue_UI_Template_1.0.0_x64_en-US.msi', 'windows', 'msi', 'x64', true],
+    ['Tauri_Vue_UI_Template_1.0.0_x64_en-US_unsigned.msi', 'windows', 'msi', 'x64', false],
+    ['Tauri_Vue_UI_Template_1.0.0_aarch64.dmg', 'macos', 'dmg', 'aarch64', true],
+    ['Tauri_Vue_UI_Template_1.0.0_x64_unsigned.dmg', 'macos', 'dmg', 'x64', false],
+    ['Tauri_Vue_UI_Template_1.0.0_amd64_unsigned.AppImage', 'linux', 'appimage', 'amd64', false],
+    ['Tauri_Vue_UI_Template_1.0.0_amd64.deb', 'linux', 'deb', 'amd64', true],
+    ['Tauri_Vue_UI_Template_1.0.0_x86_64.rpm', 'linux', 'rpm', 'x86_64', true],
+    ['Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk', 'android', 'apk', 'arm64-v8a', true],
+    ['Tauri_Vue_UI_Template_1.0.0_arm64-v8a_unsigned.aab', 'android', 'aab', 'arm64-v8a', false],
+  ])('accepts %s', (name, platform, format, architecture, signed) => {
+    expect(parseReleaseFileName(name, BASE, '1.0.0')).toMatchObject({ platform, format, architecture, signed, debug: false })
+  })
+
+  it('marks debug builds', () => {
+    expect(parseReleaseFileName('Tauri_Vue_UI_Template_1.0.0_x86_64_debug.apk', BASE, '1.0.0')).toMatchObject({ debug: true, signed: false })
+  })
+
+  it.each([
+    ['setup.exe', /must start with/],
+    ['app-universal-release.apk', /must start with/],
+    ['Tauri Vue UI Template_1.0.0_x64-setup.exe', /must start with/],
+    ['Tauri_Vue_UI_Template_x64-setup.exe', /must start with/],
+    ['Tauri_Vue_UI_Template_1.0.1_x64-setup.exe', /must start with/],
+    ['Tauri_Vue_UI_Template_v1.0.0_x64-setup.exe', /must start with/],
+    ['Tauri_Vue_UI_Template_1.0.0_amd64.dmg', /not a dmg architecture/],
+    ['Tauri_Vue_UI_Template_1.0.0_x64.deb', /not a deb architecture/],
+    ['Tauri_Vue_UI_Template_1.0.0_arm64-v8a_signed.apk', /unexpected qualifier/],
+    ['Tauri_Vue_UI_Template_1.0.0_x64.zip', /not a release package type/],
+    ['Tauri_Vue_UI_Template_1.0.0_x64-setup.exe.sig', /not a release package type/],
+  ])('rejects %s', (name, reason) => {
+    expect(() => parseReleaseFileName(name, BASE, '1.0.0')).toThrow(reason)
+  })
+
+  it('accepts every name bundles:collect can produce, all containing the version', () => {
+    const tauriOutputs = [
+      'Tauri Vue UI Template_1.2.3_x64-setup.exe',
+      'Tauri Vue UI Template_1.2.3_x64_en-US.msi',
+      'Tauri Vue UI Template_1.2.3_aarch64.dmg',
+      'Tauri Vue UI Template_1.2.3_x64.dmg',
+      'Tauri Vue UI Template_1.2.3_amd64.AppImage',
+      'Tauri Vue UI Template_1.2.3_amd64.deb',
+      'Tauri Vue UI Template-1.2.3-1.x86_64.rpm',
+    ]
+    const bundles: BundleName[] = tauriOutputs.map((n) => parseDesktopBundle(n, PRODUCT)!)
+    bundles.push({ kind: 'apk', version: '1.2.3', arch: 'arm64-v8a' }, { kind: 'aab', version: '1.2.3', arch: 'universal' })
+    for (const bundle of bundles) {
+      for (const extra of [undefined, 'unsigned', 'debug', 'unsigned_debug']) {
+        const variant = [bundle.variant, extra].filter(Boolean).join('_') || undefined
+        const name = releaseFileName(releaseBaseName(PRODUCT), { ...bundle, variant })
+        expect(name).toContain('_1.2.3_')
+        expect(() => parseReleaseFileName(name, BASE, '1.2.3')).not.toThrow()
+      }
+    }
+  })
+})
+
+describe('checksums and manifest', () => {
+  const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+  const files = ['Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk', 'Tauri_Vue_UI_Template_1.0.0_amd64_unsigned.deb'].map((name, i) => ({
+    parsed: parseReleaseFileName(name, BASE, '1.0.0'),
+    size: 10 + i,
+    sha256: hash(name),
+  }))
+
+  it('builds a sorted manifest from real hashes', () => {
+    const m = buildManifest({ application: PRODUCT, version: '1.0.0', tag: 'v1.0.0', releaseDate: '2026-12-15T00:00:00.000Z', files })
+    expect(m).toMatchObject({ application: PRODUCT, version: '1.0.0', tag: 'v1.0.0' })
+    expect(m.artifacts.map((a) => a.filename)).toEqual([
+      'Tauri_Vue_UI_Template_1.0.0_amd64_unsigned.deb',
+      'Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk',
+    ])
+    expect(m.artifacts[0]).toMatchObject({ platform: 'linux', architecture: 'amd64', format: 'deb', signed: false, size: 11 })
+    expect(sha256SumsText(m.artifacts)).toBe(
+      `${hash('Tauri_Vue_UI_Template_1.0.0_amd64_unsigned.deb')}  Tauri_Vue_UI_Template_1.0.0_amd64_unsigned.deb\n` +
+        `${hash('Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk')}  Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk\n`,
+    )
+  })
+
+  it('refuses invented checksums', () => {
+    const fake = [{ ...files[0]!, sha256: 'abc123' }]
+    expect(() => buildManifest({ application: PRODUCT, version: '1.0.0', releaseDate: 'x', files: fake })).toThrow(/invalid SHA-256/)
+  })
+
+  it('reports missing required outputs', () => {
+    const artifacts = files.map((f) => ({ format: f.parsed.format, architecture: f.parsed.architecture }))
+    expect(missingRequirements(artifacts, ['apk:arm64-v8a', 'deb', 'aab:arm64-v8a', 'dmg:x64'])).toEqual(['aab:arm64-v8a', 'dmg:x64'])
+  })
+})
+
+// The scripts run under Bun; these end-to-end checks are skipped if tests run elsewhere.
+const runScripts = !!process.versions.bun
+const temps: string[] = []
+afterEach(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+/** A scratch copy holding just the files the version and manifest scripts read. */
+function scratchRepo(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'uitemplate-phase5-'))
+  temps.push(dir)
+  for (const path of ['VERSION', 'package.json', 'CHANGELOG.md', 'scripts', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']) {
+    cpSync(join(root, path), join(dir, path), { recursive: true })
+  }
+  return dir
+}
+const bun = (cwd: string, ...args: string[]) => spawnSync(process.execPath, args, { cwd, encoding: 'utf8' })
+
+describe.runIf(runScripts)('scripts end to end', () => {
+  it('version:patch synchronises every file on a scratch copy and refuses a repeat', () => {
+    const dir = scratchRepo()
+    const before = read('VERSION').trim()
+    const next = bumpVersion(before, 'patch')
+
+    const dry = bun(dir, 'scripts/version.ts', 'patch', '--dry-run', '--root', dir)
+    expect(dry.status, dry.stderr).toBe(0)
+    expect(readFileSync(join(dir, 'VERSION'), 'utf8').trim()).toBe(before)
+
+    const run = bun(dir, 'scripts/version.ts', 'patch', '--root', dir, '--date', '2026-12-15')
+    expect(run.status, run.stderr).toBe(0)
+    const r = (p: string) => readFileSync(join(dir, p), 'utf8')
+    expect(r('VERSION').trim()).toBe(next)
+    expect(readJsonVersion(r('package.json'))).toBe(next)
+    expect(readJsonVersion(r('src-tauri/tauri.conf.json'))).toBe(next)
+    expect(readCargoTomlVersion(r('src-tauri/Cargo.toml'))).toBe(next)
+    expect(readCargoLockVersion(r('src-tauri/Cargo.lock'), 'tauri-vue-ui-template')).toBe(next)
+    expect(r('CHANGELOG.md')).toContain(`## [Unreleased]\n\n## [${next}] - 2026-12-15\n`)
+
+    // The [Unreleased] section is now empty, so a second bump is refused and writes nothing.
+    const again = bun(dir, 'scripts/version.ts', 'patch', '--root', dir)
+    expect(again.status).toBe(1)
+    expect(again.stderr).toMatch(/empty/)
+    expect(r('VERSION').trim()).toBe(next)
+  })
+
+  it('version:changelog releases the current version once, without bumping', () => {
+    const dir = scratchRepo()
+    const version = read('VERSION').trim()
+    const run = bun(dir, 'scripts/version.ts', 'changelog', '--root', dir, '--date', '2026-12-15')
+    expect(run.status, run.stderr).toBe(0)
+    const log = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')
+    expect(log).toContain(`## [Unreleased]\n\n## [${version}] - 2026-12-15\n`)
+    expect(readFileSync(join(dir, 'VERSION'), 'utf8').trim()).toBe(version)
+    expect(bun(dir, 'scripts/version.ts', 'changelog', '--root', dir).status).toBe(1)
+  })
+
+  it('version bump refuses out-of-sync files', () => {
+    const dir = scratchRepo()
+    writeFileSync(join(dir, 'src-tauri/Cargo.toml'), setCargoTomlVersion(read('src-tauri/Cargo.toml'), '9.9.9'))
+    const run = bun(dir, 'scripts/version.ts', 'minor', '--root', dir)
+    expect(run.status).toBe(1)
+    expect(run.stderr).toMatch(/Cargo\.toml: 9\.9\.9/)
+  })
+
+  it('release:manifest gates names and writes checksums from the real files', () => {
+    const dir = scratchRepo()
+    const version = read('VERSION').trim()
+    const out = join(dir, 'dist-artifacts')
+    mkdirSync(out)
+    const apk = `${BASE}_${version}_arm64-v8a_unsigned.apk`
+    writeFileSync(join(out, apk), 'not really an apk')
+
+    const check = bun(dir, 'scripts/release-manifest.ts', '--check', '--release', '--require', 'apk:arm64-v8a')
+    expect(check.status, check.stderr).toBe(0)
+    expect(existsSync(join(out, 'SHA256SUMS.txt'))).toBe(false)
+
+    const missing = bun(dir, 'scripts/release-manifest.ts', '--check', '--require', 'aab:arm64-v8a')
+    expect(missing.status).toBe(1)
+    expect(missing.stderr).toMatch(/required output missing: aab:arm64-v8a/)
+
+    const run = bun(dir, 'scripts/release-manifest.ts', '--tag', `v${version}`, '--date', '2026-12-15T00:00:00.000Z')
+    expect(run.status, run.stderr).toBe(0)
+    const sha = createHash('sha256').update('not really an apk').digest('hex')
+    expect(readFileSync(join(out, 'SHA256SUMS.txt'), 'utf8')).toBe(`${sha}  ${apk}\n`)
+    const manifest = JSON.parse(readFileSync(join(out, 'release-manifest.json'), 'utf8'))
+    expect(manifest).toMatchObject({ application: PRODUCT, version, tag: `v${version}` })
+    expect(manifest.artifacts).toEqual([
+      { platform: 'android', architecture: 'arm64-v8a', format: 'apk', filename: apk, size: 17, sha256: sha, signed: false, debug: false },
+    ])
+
+    // Never overwrites, and a generic file name fails the gate.
+    expect(bun(dir, 'scripts/release-manifest.ts').status).toBe(1)
+    rmSync(join(out, 'SHA256SUMS.txt'))
+    rmSync(join(out, 'release-manifest.json'))
+    writeFileSync(join(out, 'app-release.apk'), 'x')
+    const generic = bun(dir, 'scripts/release-manifest.ts', '--check')
+    expect(generic.status).toBe(1)
+    expect(generic.stderr).toMatch(/app-release\.apk: name must start with/)
+  })
+})
+
+describe('workflows', () => {
+  const ci = read('.github/workflows/ci.yml')
+  const release = read('.github/workflows/release.yml')
+  const both = ci + release
+
+  it('use Bun only, with the pinned version and a frozen lockfile', () => {
+    expect(both).not.toMatch(/\b(npm|npx|pnpm|yarn)\b|setup-node/)
+    expect(ci.match(/bun-version-file: \.bun-version/g)?.length).toBe(2)
+    expect(release.match(/bun-version-file: \.bun-version/g)?.length).toBe(4)
+    expect(both).not.toMatch(/bun install(?! --frozen-lockfile)/)
+  })
+
+  it('pin every action to a full commit SHA', () => {
+    const uses = [...both.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]!)
+    expect(uses.length).toBeGreaterThan(10)
+    for (const u of uses) expect(u).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/)
+  })
+
+  it('run every quality gate in CI', () => {
+    for (const cmd of ['bun run lint', 'bun run typecheck', 'bun run test', 'bun run build', 'cargo fmt', 'cargo clippy', '-D warnings', 'cargo test', 'tauri build']) {
+      expect(ci).toContain(cmd)
+    }
+    expect(ci).toMatch(/os: \[ubuntu-24\.04, windows-latest, macos-latest\]/)
+  })
+
+  it('keep the Rust toolchain in step with the Docker image', () => {
+    const docker = read('docker/toolchain.Dockerfile').match(/RUST_TOOLCHAIN=(\S+)/)![1]
+    expect(ci).toContain(`RUST_TOOLCHAIN: ${docker}`)
+    expect(release).toContain(`RUST_TOOLCHAIN: ${docker}`)
+  })
+
+  it('build Android with the same LTS JDK major as the Docker image', () => {
+    const jdk = read('docker/android.Dockerfile').match(/JDK_RELEASE=(\d+)\./)![1]
+    expect(jdk).toBe('25')
+    expect(release).toMatch(new RegExp(`JAVA_VERSION: '${jdk}'`))
+  })
+
+  it('validate the tag, refuse existing releases and only create drafts', () => {
+    expect(release).toMatch(/tags: \['v\*\.\*\.\*'\]/)
+    expect(release).toContain('release:check --release --tag "$GITHUB_REF_NAME"')
+    expect(release).toContain('gh release view "$GITHUB_REF_NAME"')
+    expect(release).toContain('--draft --verify-tag')
+    expect(release).not.toMatch(/gh release (edit|upload|delete)|--clobber/)
+  })
+
+  it('build every required platform and gate the names before releasing', () => {
+    for (const target of ['x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu', '--target aarch64']) {
+      expect(release).toContain(target)
+    }
+    expect(release).toContain('nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a')
+    expect(release).toContain('sha256sum --check --strict SHA256SUMS.txt')
+    expect(release).toContain("versionCode='$expected_code'")
+    expect(release).toMatch(/needs: \[validate, desktop, android\]/)
+  })
+
+  it('take signing material only from secrets and grant write access only to the publish job', () => {
+    expect(both).not.toMatch(/-----BEGIN|password:\s*['"]?\w/i)
+    for (const secret of ['WINDOWS_CERTIFICATE', 'APPLE_CERTIFICATE', 'APPLE_ID', 'ANDROID_KEYSTORE_BASE64', 'ANDROID_KEY_PASSWORD']) {
+      expect(release).toContain(`secrets.${secret}`)
+    }
+    expect(release.match(/contents: write/g)?.length).toBe(1)
+    expect(release).toMatch(/^permissions:\n {2}contents: read/m)
+    expect(ci).toMatch(/^permissions:\n {2}contents: read/m)
+  })
+})

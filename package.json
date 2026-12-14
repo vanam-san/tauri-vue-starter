@@ -25,9 +25,11 @@
     "version:patch": "bun scripts/version.ts patch",
     "version:minor": "bun scripts/version.ts minor",
     "version:major": "bun scripts/version.ts major",
+    "version:changelog": "bun scripts/version.ts changelog",
     "release:check": "bun scripts/release-check.ts",
     "smoke:native": "bun scripts/smoke-native.ts",
-    "bundles:collect": "bun scripts/collect-bundles.ts"
+    "bundles:collect": "bun scripts/collect-bundles.ts",
+    "release:manifest": "bun scripts/release-manifest.ts"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
