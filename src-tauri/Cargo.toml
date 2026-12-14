@@ -1,0 +1,24 @@
+[package]
+name = "tauri-vue-ui-lab"
+version = "1.0.0"
+description = "Tauri Vue UI Lab - cross-platform UI showcase and application template"
+authors = ["Tauri Vue UI Lab contributors"]
+license = "MIT"
+repository = ""
+edition = "2024"
+rust-version = "1.92"
+
+[lib]
+# The `_lib` suffix avoids a Windows name clash between the lib and bin targets.
+name = "tauri_vue_ui_lab_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "0.4"
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-log = "2"

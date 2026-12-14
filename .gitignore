@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+*.local
+coverage/
+*.tsbuildinfo
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Signing material and secrets (never commit)
+*.keystore
+*.jks
+keystore.properties
+.env
+.env.*
+!.env.example
+
+# Competing JavaScript lockfiles (Bun only)
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log

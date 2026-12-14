@@ -1,0 +1,3 @@
+# Coding agent instructions
+
+Read MASTER_PROMPT.md as the primary requirements, then PROJECT_SHEET.md, IMPLEMENTATION_PLAN.md, ACCEPTANCE_CHECKLIST.md and RELEASE_SPEC.md. Inspect the repository before editing. Implement actual files and working features, not a proposal. Use Bun exclusively for project JavaScript tooling; use Cargo and platform SDKs for native builds. Never invent build results or checksums. Preserve existing user changes. Update PROJECT_STATUS.md after each phase with commands, outcomes and blockers. Do not publish or push without authorization. If documents conflict, follow the mandatory Bun rules and master prompt; report unresolved conflicts.
