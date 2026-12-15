@@ -686,4 +686,26 @@ describe('shared Android build', () => {
     expect(android).toContain("if: ${{ !inputs.debug && env.HAS_ANDROID_KEYSTORE == 'true' }}")
     expect(android).not.toMatch(/-----BEGIN|password:[ \t]*['"]?\w/i)
   })
+
+  it('requires a signed APK for a real release but not for a dry run', () => {
+    // Android cannot install an unsigned APK, so a tagged release must not ship one.
+    expect(android).toMatch(/ {6}require-signing:\n(.*\n){1,2} {8}type: boolean\n {8}default: false/)
+    const lines = android.split('\n')
+    const guard = lines.findIndex((l) => l.includes('name: Require a release keystore'))
+    const checkout = lines.findIndex((l) => l.includes('uses: actions/checkout@'))
+    expect(guard).toBeGreaterThan(0)
+    expect(guard).toBeLessThan(checkout)
+    expect(lines[guard + 1]).toContain("if: ${{ !inputs.debug && inputs.require-signing && env.HAS_ANDROID_KEYSTORE != 'true' }}")
+    expect(android).toMatch(/Require a release keystore[\s\S]*?exit 1/)
+    // Same condition as release.yml's RELEASE_TAG: a tag call or tag push, not workflow_dispatch.
+    expect(job(release, 'android')).toContain("require-signing: ${{ inputs.tag != '' || github.ref_type == 'tag' }}")
+    expect(job(ci, 'android')).not.toContain('require-signing')
+  })
+
+  it('verifies the signature of every signed APK', () => {
+    expect(android).toContain('name: Verify APK signatures')
+    expect(android).toContain('"$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner"')
+    expect(android).toContain('"$apksigner" verify --verbose "$apk"')
+    expect(android).toContain('*_unsigned*)')
+  })
 })

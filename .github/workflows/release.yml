@@ -9,8 +9,9 @@
 # Run it by hand (workflow_dispatch) for a dry run: the same builds and checks, with
 # the packages uploaded as workflow artifacts and no release created.
 #
-# Signing is optional and taken only from repository secrets (see README → Releases).
-# Packages built without signing credentials are named `…_unsigned`.
+# Signing is taken only from repository secrets (see README → Releases). Desktop signing
+# is optional: packages built without credentials are named `…_unsigned`. Android signing
+# is required for a real release (an unsigned APK cannot be installed), not for a dry run.
 name: Release
 
 on:
@@ -236,6 +237,9 @@ jobs:
       debug: false
       artifact-name: release-android-arm64
       retention-days: 14
+      # A real release (tag) must ship a signed APK; a manual dry run may build unsigned.
+      # Same test as RELEASE_TAG above (env is not available in `with`).
+      require-signing: ${{ inputs.tag != '' || github.ref_type == 'tag' }}
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
