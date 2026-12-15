@@ -326,11 +326,22 @@ Committed in `6ea1ea5`.
   master, so it is treated as flaky, not investigated. (Merged as PR #9 from `f98463c`; replaces
   the earlier "uncommitted" entry.)
 
-## Uncommitted working-tree changes (documentation refresh)
+## 3f945b2 — docs: refresh generated docs after the Android CI merge
 
-Not yet committed (branch `docs/refresh-after-android-ci`, from `master` `132d83f`); reconcile
-with commit IDs on the next refresh.
-
+- **Date:** 2026-12-15
 - **Changed paths:** `M` `doc/technical-log.md`, `doc/architecture.md`.
 - **Description:** Reconciles the PR #9 entry with its commit ID and CI results and moves the
   architecture header to `132d83f`. No code changes.
+
+## Uncommitted working-tree changes (v1.0.0 release preparation)
+
+Not yet committed (branch `docs/refresh-after-android-ci`, on `3f945b2`); reconcile with commit
+IDs on the next refresh.
+
+- **Changed paths:** `M` `CHANGELOG.md`, `src/__tests__/phase5.test.ts`, `doc/technical-log.md`.
+- **Description:** `bun run version:changelog --date 2026-12-15` moves the `[Unreleased]` notes
+  under `## [1.0.0] - 2026-12-15`; `release:check --tag v1.0.0 --release` passes. Three
+  `phase5.test.ts` tests assumed the real changelog still had unreleased notes, so the first
+  release broke them: the end-to-end version tests now use a fixture `CHANGELOG.md` in their
+  scratch copy, and the real-changelog test accepts either non-empty unreleased notes or a
+  non-empty section for the current `VERSION`. 198 tests pass.

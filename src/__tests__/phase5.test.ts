@@ -148,8 +148,13 @@ describe('CHANGELOG rollover', () => {
     expect(() => rollChangelog('# Changelog\n', '1.1.0', '2026-12-15')).toThrow(/no "## \[Unreleased\]"/)
   })
 
-  it('finds the real changelog [Unreleased] section', () => {
-    expect(changelogSection(read('CHANGELOG.md'), 'Unreleased')).toBeTruthy()
+  it('has a real changelog with an [Unreleased] section and notes to release or released', () => {
+    // Before a release the [Unreleased] notes are non-empty; right after one they are empty and
+    // the current VERSION has its own non-empty section. Either way, there is something to ship.
+    const log = read('CHANGELOG.md')
+    const unreleased = changelogSection(log, 'Unreleased')
+    expect(unreleased).toBeDefined()
+    expect(Boolean(unreleased) || Boolean(changelogSection(log, read('VERSION').trim()))).toBe(true)
   })
 })
 
@@ -252,13 +257,18 @@ afterEach(() => {
   for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-/** A scratch copy holding just the files the version and manifest scripts read. */
+/**
+ * A scratch copy holding just the files the version and manifest scripts read. CHANGELOG.md is
+ * a fixture with unreleased notes and no released sections, so these tests do not depend on
+ * where the real changelog is in the release cycle.
+ */
 function scratchRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), 'uitemplate-phase5-'))
   temps.push(dir)
-  for (const path of ['VERSION', 'package.json', 'CHANGELOG.md', 'scripts', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']) {
+  for (const path of ['VERSION', 'package.json', 'scripts', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']) {
     cpSync(join(root, path), join(dir, path), { recursive: true })
   }
+  writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A scratch change.\n')
   return dir
 }
 const bun = (cwd: string, ...args: string[]) => spawnSync(process.execPath, args, { cwd, encoding: 'utf8' })
