@@ -356,7 +356,9 @@ commit IDs on the next refresh.
   `scripts/release-check.ts`, `scripts/lib/versioning.ts`, `scripts/lib/version-sources.ts`,
   `package.json`; `M` `src/__tests__/phase5.test.ts`; `M` `AGENTS.md`, `CONTRIBUTING.md`,
   `CHANGELOG.md`, `doc/development.md`, `doc/architecture.md`, `doc/tech-stack.md`,
-  `doc/technical-log.md`.
+  `doc/technical-log.md`, `doc/releases.md`.
+- **Release record:** `doc/releases.md` records v1.0.0 (published 2026-12-15 from release run
+  49551905765 without the macOS aarch64 build, whose job never got a runner).
 - **Description:** The owner asked that release tags go out with the release PR and that bumps
   follow Semantic Versioning by commit type. `versioning.ts` maps Conventional Commits to a bump
   (`type!:` or a `BREAKING CHANGE:` footer → major, `feat` → minor, `fix`/`perf` → patch, others
