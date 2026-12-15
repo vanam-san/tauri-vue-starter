@@ -122,8 +122,9 @@ src-tauri/
 scripts/                version.ts, release-check.ts, release-manifest.ts, collect-bundles.ts,
                         smoke-native.ts, a11y-check.ts (+ a11y-allowlist.json), docker.ps1;
                         lib/ holds the tested naming/version rules and the WebDriver harness
-.github/workflows/      ci.yml (checks + debug APK on every PR), release.yml (tag → draft release),
-                        android-build.yml (Android build shared by both)
+.github/workflows/      ci.yml (checks + debug APK on every PR), release-tag.yml (release PR merged
+                        → tag → release.yml), release.yml (tag → draft release),
+                        android-build.yml (Android build shared by CI and the release)
 docker/                 toolchain image, Android toolchain + emulator image
 doc/                    architecture diagram, technical log, stack inventory, releases
 ```
@@ -136,19 +137,37 @@ doc/                    architecture diagram, technical log, stack inventory, re
 `tauri.conf.json` also sets the macOS bundle version, the Linux package versions and the Android
 `versionName`/`versionCode`.
 
+The project follows [Semantic Versioning](https://semver.org/). The bump comes from the
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) since the last `vX.Y.Z`
+tag, and the largest one wins:
+
+| Commits since the last release | Bump | From 1.2.3 |
+|---|---|---|
+| breaking change: `type!:` or a `BREAKING CHANGE:` footer | major | 2.0.0 |
+| `feat` | minor | 1.3.0 |
+| `fix` or `perf` | patch | 1.2.4 |
+| only `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` | none needed | — |
+
+- `bun run version:auto` reads the commits since the last release tag, prints the ones that need
+  a release, and applies the bump they need. It refuses when none of them needs a release, or
+  when `VERSION` is already ahead of the last tag. A shallow clone needs
+  `git fetch --tags --unshallow` first.
 - `bun run version:patch|minor|major` bumps `VERSION`, updates every mirrored file and moves the
-  `CHANGELOG.md` `[Unreleased]` notes under the new version with today's date. Add
-  `--dry-run` to preview.
+  `CHANGELOG.md` `[Unreleased]` notes under the new version with today's date. Use it for a
+  deliberately larger bump than `version:auto` picks. Add `--dry-run` to preview either.
 - `bun run version:changelog` moves the `[Unreleased]` notes under the current version without
   bumping. Use it for a version that was never released, such as the first `1.0.0`.
-- Both refuse to run when the files disagree, when a `v<version>` tag already exists, when the
+- All of them refuse to run when the files disagree, when a `v<version>` tag already exists, when the
   changelog already has that version, or when `[Unreleased]` is empty.
 - **Android versionCode** is derived by the Tauri CLI as `major·1000000 + minor·1000 + patch`
   (`1.0.0` → `1000000`), so every bump increases it. Minor and patch must stay below 1000;
   `bun scripts/version.ts android-code` prints it.
 - `bun run release:check` verifies the files agree. With `--tag vX.Y.Z` it also checks the tag,
   and with `--release` it requires a changelog section for the version and a version newer than
-  every earlier `v*` tag.
+  every earlier `v*` tag. When `VERSION` is newer than the last tag (a release PR), it also fails
+  a bump smaller than the commits since that tag need, for example a patch with a `feat` in it.
+  Without the tags or history this is a warning, and with `--release` a failure; CI checks out
+  the full history for it.
 
 ## Releases
 
@@ -169,11 +188,23 @@ commit SHA.
   release build. It is for testing only: it has no Rust debug info and is signed with a debug
   key. Without the optional `ANDROID_DEBUG_KEYSTORE_BASE64` secret every run has a new key, so
   uninstall the previous CI build first (`adb uninstall dev.uitemplate.tauri.debug`).
-- **Release (`release.yml`):** to release, run `bun run version:<part>` (or
-  `version:changelog` for the first release), merge the change, then push the tag:
-  `git tag v1.0.0 && git push origin v1.0.0`. The workflow then:
-  1. Validates the tag against `VERSION`, the changelog and earlier tags, and refuses if a
-     release for the tag already exists.
+- **Releasing: the tag goes out with the release PR.**
+  1. On a branch, run `bun run version:auto` (check it first with `--dry-run`), commit and open a
+     PR titled `chore(release): vX.Y.Z`. CI's `release:check` confirms the bump matches the
+     commits.
+  2. Merge it. **`release-tag.yml`** runs because `VERSION` changed on `master`. It skips a
+     version that is already tagged, runs `release:check --release --tag vX.Y.Z`, tags the merge
+     commit and pushes the tag, then calls `release.yml` with it. A tag pushed with the workflow
+     token starts no other workflow, so the call is direct and the release runs once.
+  3. Publish the draft release on GitHub once you have checked it.
+
+  Do not push release tags by hand. If the tag job failed before tagging, fix the cause and run
+  Release tag again by hand on `master` (Actions → Release tag → Run workflow). A tag pushed by
+  hand still starts `release.yml` directly, as before.
+- **Release (`release.yml`):** called by `release-tag.yml` with the tag, or started by a pushed
+  `vX.Y.Z` tag. The workflow then:
+  1. Validates the tag against `VERSION`, the changelog, the bump and earlier tags, and refuses if
+     a release for the tag already exists.
   2. Builds Windows x64 (NSIS, MSI), macOS aarch64 and x64 (DMG), Linux amd64 (AppImage, deb,
      rpm, on Ubuntu 22.04) and Android arm64 (APK, AAB, through `android-build.yml`). The
      APK's own versionName and versionCode are checked with `aapt2`.
@@ -185,8 +216,8 @@ commit SHA.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
   You can start it on a branch to test workflow changes before merging
-  (`gh workflow run release.yml --ref <branch>`). Run one before tagging; a tag run reads the
-  Gradle cache that `master` saved.
+  (`gh workflow run release.yml --ref <branch>`). Run one before merging a release PR that
+  changes the build; a release run reads the Gradle cache that `master` saved.
 
 **Signing secrets** (repository → Settings → Secrets and variables → Actions). All are optional.
 Without them the packages are built unsigned and named `…_unsigned`. Linux packages are never

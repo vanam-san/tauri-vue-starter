@@ -26,6 +26,7 @@
     "version:minor": "bun scripts/version.ts minor",
     "version:major": "bun scripts/version.ts major",
     "version:changelog": "bun scripts/version.ts changelog",
+    "version:auto": "bun scripts/version.ts auto",
     "release:check": "bun scripts/release-check.ts",
     "smoke:native": "bun scripts/smoke-native.ts",
     "a11y:check": "bun scripts/a11y-check.ts",

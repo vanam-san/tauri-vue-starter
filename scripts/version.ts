@@ -8,6 +8,8 @@
  *                     notes under the new version
  *   changelog         move the [Unreleased] notes under the current VERSION without
  *                     bumping (for a version that was never released, e.g. 1.0.0)
+ *   auto              pick the bump from the Conventional Commits since the last release
+ *                     tag (breaking → major, feat → minor, fix/perf → patch), then bump
  *
  * Options for bumps and changelog: --dry-run (print the plan, write nothing), --date YYYY-MM-DD
  * (changelog date, default today in UTC), --root <dir> (operate on another checkout).
@@ -18,8 +20,8 @@
  */
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gitTags, readAllVersions, readText, readVersionFile, VERSION_SOURCES, writeText } from './lib/version-sources.ts'
-import { androidVersionCode, bumpVersion, releaseTagVersions, rollChangelog, type BumpPart } from './lib/versioning.ts'
+import { gitCommitMessages, gitTags, readAllVersions, readText, readVersionFile, VERSION_SOURCES, writeText } from './lib/version-sources.ts'
+import { androidVersionCode, bumpVersion, releaseTagVersions, requiredBump, rollChangelog, type BumpPart } from './lib/versioning.ts'
 
 const args = process.argv.slice(2)
 const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
@@ -42,8 +44,10 @@ if (command === 'show') {
   bump(command)
 } else if (command === 'changelog') {
   releaseCurrent()
+} else if (command === 'auto') {
+  autoBump()
 } else {
-  console.error(`Unknown command "${command}". Use: show | android-code | patch | minor | major | changelog`)
+  console.error(`Unknown command "${command}". Use: show | android-code | patch | minor | major | changelog | auto`)
   process.exit(1)
 }
 
@@ -69,6 +73,25 @@ function releaseCurrent() {
   console.log(`${dryRun ? 'would update' : 'updated'} CHANGELOG.md: [Unreleased] notes moved under [${current}]`)
 }
 
+/** Bumps by what the Conventional Commits since the last release tag need. */
+function autoBump() {
+  const tags = gitTags(root)
+  if (tags === undefined) fail('git tags unavailable; cannot find the last release')
+  const latest = releaseTagVersions(tags).at(-1)
+  if (latest === undefined) fail('no vX.Y.Z release tag yet; release the first version with bun run version:changelog')
+  if (latest !== current) fail(`VERSION ${current} is not the last release v${latest}; a release is already prepared or the files are out of step`)
+
+  const messages = gitCommitMessages(root, `v${latest}`)
+  if (messages === undefined) fail(`cannot read the commits since v${latest} (a shallow clone needs: git fetch --tags --unshallow)`)
+  const { level, reasons } = requiredBump(messages)
+  console.log(`${messages.length} commit(s) since v${latest}:`)
+  for (const r of reasons) console.log(`  ${r.level.padEnd(5)} ${r.header}`)
+  if (level === 'none') {
+    fail(`no feat, fix, perf or breaking commits since v${latest}, so no release is needed; use bun run version:patch to release anyway`)
+  }
+  bump(level)
+}
+
 function bump(part: BumpPart) {
   const mismatched = readAllVersions(root).filter(([, v]) => v !== current)
   for (const [path, v] of mismatched) console.error(`FAIL ${path}: ${v ?? '(missing)'} (VERSION is ${current})`)
@@ -90,5 +113,5 @@ function bump(part: BumpPart) {
     console.log(`${dryRun ? 'would update' : 'updated'} ${path}`)
   }
   if (dryRun) console.log('Dry run: nothing was written.')
-  else console.log(`Next: review the diff, commit, then tag v${next} after merging.`)
+  else console.log(`Next: review the diff, commit and open the release PR; merging it tags v${next} and starts the release.`)
 }

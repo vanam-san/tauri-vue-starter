@@ -8,14 +8,19 @@ import { parseDesktopBundle, releaseBaseName, releaseFileName, type BundleName }
 import { buildManifest, missingRequirements, parseReleaseFileName, sha256SumsText } from '../../scripts/lib/release-manifest'
 import {
   androidVersionCode,
+  bumpBetween,
   bumpVersion,
   changelogSection,
+  checkBumpCoversCommits,
   checkNewerThanReleases,
+  commitBump,
   compareSemver,
+  previousRelease,
   readCargoLockVersion,
   readCargoTomlVersion,
   readJsonVersion,
   releaseTagVersions,
+  requiredBump,
   rollChangelog,
   setCargoLockVersion,
   setCargoTomlVersion,
@@ -89,6 +94,68 @@ describe('tags and earlier releases', () => {
     expect(checkNewerThanReleases('1.1.0', ['1.0.0'])).toBeUndefined()
     expect(checkNewerThanReleases('1.1.0', ['1.0.0', '1.1.0'])).toBeUndefined() // its own tag
     expect(checkNewerThanReleases('1.0.1', ['1.0.0', '1.1.0'])).toMatch(/not newer than the existing release v1\.1\.0/)
+  })
+})
+
+describe('bumps from Conventional Commits', () => {
+  it.each([
+    ['feat: add SVG export', 'minor'],
+    ['feat(charts): add SVG export', 'minor'],
+    ['fix: keep the legend inside its card', 'patch'],
+    ['fix(dashboard): keep the legend inside its card', 'patch'],
+    ['perf: cache the chart data', 'patch'],
+    ['feat!: drop the old settings format', 'major'],
+    ['fix(api)!: rename the command', 'major'],
+    ['refactor: split the store\n\nBREAKING CHANGE: the store API changed', 'major'],
+    ['feat: new API\n\nBREAKING-CHANGE: old one removed', 'major'],
+    ['docs: update the README', 'none'],
+    ['chore(deps): bump vite', 'none'],
+    ['ci: cache Gradle', 'none'],
+    ['test: cover the gate', 'none'],
+    ['build(android): use JDK 25', 'none'],
+    ['Merge pull request #10 from owner/branch', 'none'],
+    ['feature: not a conventional type', 'none'],
+    ['feat:missing space', 'none'],
+  ] as const)('%j → %s', (message, level) => {
+    expect(commitBump(message)).toBe(level)
+  })
+
+  it('needs the largest bump of all commits and lists the reasons', () => {
+    expect(requiredBump([]).level).toBe('none')
+    expect(requiredBump(['docs: a', 'chore: b']).level).toBe('none')
+    expect(requiredBump(['fix: a', 'docs: b']).level).toBe('patch')
+    expect(requiredBump(['fix: a', 'feat: b', 'fix: c']).level).toBe('minor')
+    const r = requiredBump(['feat: b', 'fix!: c', 'docs: d'])
+    expect(r.level).toBe('major')
+    expect(r.reasons).toEqual([
+      { header: 'feat: b', level: 'minor' },
+      { header: 'fix!: c', level: 'major' },
+    ])
+  })
+
+  it('names the part that changed between two versions', () => {
+    expect(bumpBetween('1.0.0', '1.0.1')).toBe('patch')
+    expect(bumpBetween('1.0.3', '1.1.0')).toBe('minor')
+    expect(bumpBetween('1.4.2', '2.0.0')).toBe('major')
+    expect(bumpBetween('1.0.0', '1.0.0')).toBe('none')
+    expect(bumpBetween('1.1.0', '1.0.9')).toBe('none')
+  })
+
+  it('refuses a bump smaller than the commits need and allows a larger one', () => {
+    expect(checkBumpCoversCommits('1.0.0', '1.0.1', ['fix: a'])).toBeUndefined()
+    expect(checkBumpCoversCommits('1.0.0', '1.1.0', ['fix: a', 'feat: b'])).toBeUndefined()
+    expect(checkBumpCoversCommits('1.0.0', '2.0.0', ['feat!: c'])).toBeUndefined()
+    expect(checkBumpCoversCommits('1.0.0', '1.1.0', ['fix: a'])).toBeUndefined() // larger is fine
+    expect(checkBumpCoversCommits('1.0.0', '1.0.1', ['docs: only'])).toBeUndefined()
+    expect(checkBumpCoversCommits('1.0.0', '1.0.1', ['feat: b'])).toMatch(/patch bump, but .* need a minor bump \("feat: b"\)/)
+    expect(checkBumpCoversCommits('1.0.0', '1.1.0', ['feat: b', 'fix!: c'])).toMatch(/minor bump, but .* need a major bump \("fix!: c"\)/)
+  })
+
+  it('finds the release a new version follows', () => {
+    expect(previousRelease('1.0.0', [])).toBeUndefined()
+    expect(previousRelease('1.0.0', ['1.0.0'])).toBeUndefined()
+    expect(previousRelease('1.1.0', ['1.0.0', '1.0.1'])).toBe('1.0.1')
+    expect(previousRelease('1.1.0', ['1.0.0', '1.1.0', '1.0.1'])).toBe('1.0.1') // ignores its own tag
   })
 })
 
@@ -311,6 +378,62 @@ describe.runIf(runScripts)('scripts end to end', () => {
     expect(bun(dir, 'scripts/version.ts', 'changelog', '--root', dir).status).toBe(1)
   })
 
+  /** Turns a scratch copy into a git repository whose current VERSION is released as a tag. */
+  function scratchGit(dir: string, version: string) {
+    const git = (...a: string[]) => {
+      const r = spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...a], { cwd: dir, encoding: 'utf8' })
+      expect(r.status, r.stderr).toBe(0)
+    }
+    git('init', '-q')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'chore: initial commit')
+    git('tag', `v${version}`)
+    return (message: string) => git('commit', '-q', '--allow-empty', '-m', message)
+  }
+
+  it('version:auto picks the bump from the commits since the last release tag', () => {
+    const version = read('VERSION').trim()
+    const cases: [string[], string][] = [
+      [['fix: a', 'docs: b'], bumpVersion(version, 'patch')],
+      [['fix: a', 'feat(x): b'], bumpVersion(version, 'minor')],
+      [['feat: a', 'refactor: b\n\nBREAKING CHANGE: c'], bumpVersion(version, 'major')],
+    ]
+    for (const [messages, expected] of cases) {
+      const dir = scratchRepo()
+      const commit = scratchGit(dir, version)
+      for (const m of messages) commit(m)
+      const run = bun(dir, 'scripts/version.ts', 'auto', '--root', dir, '--date', '2026-12-15')
+      expect(run.status, run.stderr).toBe(0)
+      expect(readFileSync(join(dir, 'VERSION'), 'utf8').trim()).toBe(expected)
+      // release:check reads the scratch copy's own tags and commits and accepts the bump.
+      const check = bun(dir, 'scripts/release-check.ts', '--release', '--tag', `v${expected}`)
+      expect(check.status, check.stderr + check.stdout).toBe(0)
+      expect(check.stdout).toMatch(/ok {3}bump v.* covers the/)
+    }
+  })
+
+  it('version:auto refuses when no commit needs a release', () => {
+    const dir = scratchRepo()
+    const version = read('VERSION').trim()
+    const commit = scratchGit(dir, version)
+    commit('docs: only docs')
+    const run = bun(dir, 'scripts/version.ts', 'auto', '--root', dir)
+    expect(run.status).toBe(1)
+    expect(run.stderr).toMatch(/no release is needed/)
+    expect(readFileSync(join(dir, 'VERSION'), 'utf8').trim()).toBe(version)
+  })
+
+  it('release:check fails a release PR whose bump is smaller than its commits need', () => {
+    const dir = scratchRepo()
+    const version = read('VERSION').trim()
+    const commit = scratchGit(dir, version)
+    commit('feat: a new page')
+    expect(bun(dir, 'scripts/version.ts', 'patch', '--root', dir).status).toBe(0)
+    const check = bun(dir, 'scripts/release-check.ts')
+    expect(check.status).toBe(1)
+    expect(check.stderr).toMatch(/patch bump, but the commits since v.* need a minor bump \("feat: a new page"\)/)
+  })
+
   it('version bump refuses out-of-sync files', () => {
     const dir = scratchRepo()
     writeFileSync(join(dir, 'src-tauri/Cargo.toml'), setCargoTomlVersion(read('src-tauri/Cargo.toml'), '9.9.9'))
@@ -410,8 +533,8 @@ describe('workflows', () => {
 
   it('validate the tag, refuse existing releases and only create drafts', () => {
     expect(release).toMatch(/tags: \['v\*\.\*\.\*'\]/)
-    expect(release).toContain('release:check --release --tag "$GITHUB_REF_NAME"')
-    expect(release).toContain('gh release view "$GITHUB_REF_NAME"')
+    expect(release).toContain('release:check --release --tag "$RELEASE_TAG"')
+    expect(release).toContain('gh release view "$RELEASE_TAG"')
     expect(release).toContain('--draft --verify-tag')
     expect(release).not.toMatch(/gh release (edit|upload|delete)|--clobber/)
   })
@@ -436,6 +559,59 @@ describe('workflows', () => {
     expect(release.match(/contents: write/g)?.length).toBe(1)
     expect(ci + android).not.toContain('contents: write')
     for (const wf of [ci, release, android]) expect(wf).toMatch(/^permissions:\n {2}contents: read/m)
+  })
+})
+
+describe('release tag with the release PR', () => {
+  const tagWf = read('.github/workflows/release-tag.yml')
+  const release = read('.github/workflows/release.yml')
+  const ci = read('.github/workflows/ci.yml')
+
+  it('runs when VERSION changes on master and only tags an untagged version', () => {
+    expect(tagWf).toMatch(/^on:\n {2}push:\n {4}branches: \[master\]\n {4}paths: \[VERSION\]/m)
+    expect(tagWf).toContain("if: github.ref == 'refs/heads/master'")
+    expect(tagWf).toContain('git rev-parse -q --verify "refs/tags/$tag"')
+    // The full release gate, bump check included, runs before the tag exists.
+    const lines = tagWf.split('\n')
+    const at = (s: string) => lines.findIndex((l) => l.includes(s))
+    expect(at('bun run release:check --release --tag "$tag"')).toBeGreaterThan(at('git rev-parse -q --verify'))
+    expect(at('git tag "$tag" "$GITHUB_SHA"')).toBeGreaterThan(at('bun run release:check --release --tag "$tag"'))
+    expect(tagWf).toContain('fetch-depth: 0')
+    // Never moves, deletes or force-pushes a tag.
+    expect(tagWf).not.toMatch(/git tag (-f|--force|-d)|git push[^\n]*(--force|-f\b|--delete|:refs)/)
+  })
+
+  it('calls release.yml with the new tag and only the signing secrets', () => {
+    expect(tagWf).toContain('uses: ./.github/workflows/release.yml')
+    expect(tagWf).toContain('tag: ${{ needs.tag.outputs.tag }}')
+    expect(tagWf).toContain("if: needs.tag.outputs.tag != ''")
+    expect(tagWf).not.toContain('secrets: inherit')
+    const passed = [...tagWf.matchAll(/^ {6}(\w+): \$\{\{ secrets\.(\w+) \}\}$/gm)].map((m) => m[1])
+    const declared = [...release.matchAll(/^ {6}(\w+):\n {8}required: false$/gm)].map((m) => m[1])
+    expect(passed.length).toBe(12)
+    expect(passed).toEqual(declared)
+  })
+
+  it('grants write access only to the tag job and the called release', () => {
+    expect(tagWf).toMatch(/^permissions:\n {2}contents: read/m)
+    expect(tagWf.match(/contents: write/g)?.length).toBe(2)
+    for (const u of [...tagWf.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]!)) {
+      expect(u).toMatch(/^([\w.-]+\/[\w.-]+@[0-9a-f]{40}|\.\/\.github\/workflows\/release\.yml)$/)
+    }
+    expect(tagWf).not.toMatch(/\b(npm|npx|pnpm|yarn)\b|setup-node/)
+    expect(tagWf).not.toMatch(/bun install(?! --frozen-lockfile)/)
+  })
+
+  it('lets release.yml take the tag from its caller and use it everywhere', () => {
+    expect(release).toMatch(/^ {2}workflow_call:\n {4}inputs:\n {6}tag:/m)
+    expect(release).toContain("RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}")
+    // In a called workflow GITHUB_REF_NAME is the caller's branch, so nothing may use it as the tag.
+    expect(release).not.toMatch(/--tag "\$GITHUB_REF_NAME"|gh release (view|create) "\$GITHUB_REF_NAME"/)
+    expect(release).toContain('gh release create "$RELEASE_TAG"')
+  })
+
+  it('gives CI the tags and history the bump check needs', () => {
+    expect(ci).toMatch(/fetch-depth: 0 # tags and history/)
   })
 })
 
