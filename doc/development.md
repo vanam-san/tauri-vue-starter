@@ -177,9 +177,9 @@ Workflows live in `.github/workflows/`. They use Bun only, and every action is p
 commit SHA.
 
 - **CI (`ci.yml`):** on every pull request and push to `master`. It runs lint, typecheck, tests,
-  build and `release:check`. On Linux, Windows and macOS it then runs clippy, `cargo test` and a
+  build and `release:check`. On Linux and Windows it then runs clippy, `cargo test` and a
   debug Tauri compile; `cargo fmt --check` runs on Linux. It also builds an installable arm64
-  debug APK (see below).
+  debug APK (see below). macOS is paused (see "macOS paused" below).
 - **Android build (`android-build.yml`):** shared by CI and the release, so both build Android
   the same way. It caches Gradle's downloads with `gradle/actions/setup-gradle` (GitHub's cache
   only): runs on `master` save the cache, and pull requests and tags only read it. Gradle retries
@@ -207,7 +207,7 @@ commit SHA.
   `vX.Y.Z` tag. The workflow then:
   1. Validates the tag against `VERSION`, the changelog, the bump and earlier tags, and refuses if
      a release for the tag already exists.
-  2. Builds Windows x64 (NSIS, MSI), macOS aarch64 and x64 (DMG), Linux amd64 (AppImage, deb,
+  2. Builds Windows x64 (NSIS, MSI), Linux amd64 (AppImage, deb,
      rpm, on Ubuntu 22.04) and Android arm64 (APK, AAB, through `android-build.yml`). The
      APK's own versionName and versionCode are checked with `aapt2`, and its signature with
      `apksigner verify`. A release without the Android signing secrets fails at the start of
@@ -220,6 +220,11 @@ commit SHA.
      with their signing status, and a link to the diff since the previous release tag.
   6. Creates a **draft** GitHub release with those notes. A maintainer reviews it and publishes
      it on GitHub.
+- **macOS paused:** GitHub-hosted macOS runners were repeatedly unavailable (jobs were cancelled
+  without ever getting a runner), so the macOS jobs are commented out in `ci.yml` (native matrix)
+  and `release.yml` (desktop matrix), and `dmg:aarch64,dmg:x64` is out of the publish job's
+  `--require` list. To restore macOS, uncomment those entries and put the DMGs back in
+  `--require`; the original lines are kept as comments next to them.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
   Without the Android signing secrets it still builds, with the APK and AAB marked `_unsigned`.
@@ -264,8 +269,8 @@ base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
 |---|---|
 | Linux (AppImage, deb, rpm) | Release bundles built in Docker; headless smoke test passes (debug binary) |
 | Android (APK, AAB) | arm64 release APK/AAB (unsigned) and x86_64 debug APK built in Docker; checked on the Android 17 emulator |
-| Windows (NSIS, MSI) | Built by the release workflow on `windows-latest` (passed in release dry runs); not run yet |
-| macOS (DMG, .app) | Built by the release workflow on `macos-latest` (aarch64, and x64 cross-compiled; passed in release dry runs); not run yet |
+| Windows (NSIS, MSI) | Built by the release workflow on `windows-latest`; shipped in v1.0.0 and v1.1.0 |
+| macOS (DMG, .app) | Paused: no GitHub macOS runner capacity. v1.0.0 shipped an x64 DMG; v1.1.0 has no macOS build |
 
 ## Troubleshooting
 

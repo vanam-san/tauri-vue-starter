@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Releases have no macOS build for now, because GitHub's macOS build machines were unavailable.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

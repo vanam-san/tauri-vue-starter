@@ -1,5 +1,7 @@
 # Continuous integration: frontend checks with Bun, Rust checks and a native Tauri compile
-# on Linux, Windows and macOS, and an installable Android debug APK (android-build.yml).
+# on Linux and Windows, and an installable Android debug APK (android-build.yml).
+# macOS is paused: GitHub-hosted macOS runners were repeatedly unavailable (jobs cancelled
+# without a runner). To restore it, add macos-latest back to the native matrix below.
 # Bun is the only JavaScript tool used.
 # Third-party actions are pinned to full commit SHAs (version in the trailing comment).
 name: CI
@@ -48,7 +50,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        # macOS paused (no runner capacity); restore with:
+        # os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest]
     defaults:
       run:
         shell: bash
