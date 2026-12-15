@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - `bun run version:auto` picks the next version from the commit types since the last release.

@@ -400,11 +400,11 @@ Committed in `6ea1ea5`.
 - **Changed paths:** `M` `CHANGELOG.md`, `doc/technical-log.md` (+7 / −1).
 - **Description:** Adds the signed Android release fix to the `[Unreleased]` Fixed notes.
 
-## Uncommitted working-tree changes (short release notes)
+## a6ea202bf840035423b21c90cec637ee1a59004c — feat(release): build short release notes with downloads and a diff link
 
-Not yet committed (branch `feat/short-release-notes`, merged with `master` `e28edc1`); reconcile
-with commit IDs on the next refresh.
-
+- **Date:** 2026-12-15 20:30:26 +0530
+- **Scope:** 11 files changed (+265 / −28): 2 added (`A`), 9 modified (`M`). Rebase-merged as
+  PR #13.
 - **Changed paths:** `A` `scripts/lib/release-notes.ts`, `scripts/release-notes.ts`; `M`
   `.github/workflows/release.yml`, `package.json`; `M` `src/__tests__/phase5.test.ts`; `M`
   `CHANGELOG.md`, `CONTRIBUTING.md`, `AGENTS.md`, `doc/development.md`, `doc/architecture.md`,
@@ -418,3 +418,16 @@ with commit IDs on the next refresh.
   one-line, user-facing changelog entries, and the `[Unreleased]` entries were shortened to
   match, including the signed Android fix from PR #12. Four new tests cover the grouping, the
   table, the links and the workflow step.
+
+## Uncommitted working-tree changes (release v1.1.0)
+
+Not yet committed (branch `chore/release-v1.1.0`, from `master` `a6ea202`); reconcile with commit
+IDs on the next refresh.
+
+- **Changed paths:** `M` `VERSION`, `package.json`, `src-tauri/tauri.conf.json`,
+  `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `CHANGELOG.md`; `M` `doc/technical-log.md`,
+  `doc/releases.md`.
+- **Description:** `bun run version:auto` bumped 1.0.0 → 1.1.0 (minor: two `feat` and one `fix`
+  commit since `v1.0.0`; Android versionCode 1000000 → 1001000) and moved the `[Unreleased]`
+  notes under `## [1.1.0] - 2026-12-15`. Merging the release PR tags `v1.1.0` and starts the
+  first release with a signed Android APK and the short release notes.

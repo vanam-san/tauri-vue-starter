@@ -22,6 +22,15 @@ Sources: `git tag --list` (`v1.0.0`) and the repository's GitHub releases
   8). It was created as a draft, checked (10 assets uploaded, sizes matching) and then published.
   The release notes say that Intel Macs can use the x64 DMG. This is the one release made outside
   the release workflow.
+- **Release notes edited (2026-12-15):** the page first showed the whole `[1.0.0]` changelog
+  section. At the owner's request it was replaced with a short summary, a Downloads table and
+  known issues: the unsigned APK cannot be installed, there is no Apple Silicon build, and all
+  packages are unsigned. Assets and tag are unchanged.
+
+## 1.1.0 (pending)
+
+- Release PR `chore(release): v1.1.0` from `chore/release-v1.1.0`. Merging it tags `v1.1.0` and
+  runs the release workflow; this entry is completed once the draft is published.
 
 Releases are produced by `.github/workflows/release.yml`. Merging a release PR that changes
 `VERSION` runs `release-tag.yml`, which tags the merge commit and calls it; a pushed `vX.Y.Z` tag
