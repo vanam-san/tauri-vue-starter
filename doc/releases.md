@@ -11,4 +11,5 @@ published.
 
 Releases are produced by `.github/workflows/release.yml` when a `vX.Y.Z` tag is pushed. The
 workflow creates a draft GitHub release with versioned packages, `SHA256SUMS.txt` and
-`release-manifest.json`. A maintainer then publishes it. See the README's "Releases" section.
+`release-manifest.json`. A maintainer then publishes it. See the
+[development guide](development.md#releases).

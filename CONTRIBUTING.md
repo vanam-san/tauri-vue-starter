@@ -31,7 +31,7 @@ You can work in one of two ways:
   the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. You need this
   to open a native window on Windows or macOS.
 
-See the [README](README.md#commands) for the full command table.
+See the [development guide](doc/development.md#commands) for the full command table.
 
 ## Workflow
 
@@ -90,8 +90,8 @@ breaking changes with `!` or a `BREAKING CHANGE:` footer. Pull request titles us
   `bun run version:patch|minor|major` (it also moves the `[Unreleased]` changelog notes under
   the new version) and check with `bun run release:check`.
 - **Releases:** maintainers push a `vX.Y.Z` tag after the version bump is merged. The release
-  workflow builds every platform and creates a draft GitHub release; see the README's
-  "Releases" section. Never reuse or overwrite a released version.
+  workflow builds every platform and creates a draft GitHub release; see the
+  [development guide](doc/development.md#releases). Never reuse or overwrite a released version.
 - **CI:** `.github/workflows/ci.yml` runs on every pull request. Workflows use Bun only (no
   Node, npm or other package-manager setup), and actions are pinned to commit SHAs.
 - **Platforms:** the frontend is shared by desktop and Android. Gate desktop-only features so they

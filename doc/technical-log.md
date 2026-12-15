@@ -208,35 +208,60 @@ Committed in `6ea1ea5`.
   the generated `doc/` files for Phase 5. (Phase 5 was merged through PR #3 by rebase, so these
   three commits replace the earlier "uncommitted" entry.)
 
-## Uncommitted working-tree changes (Phase 6: error handling, accessibility, regression tests)
+## c35d6347fac87e5c27bd4b96acba39aaed089fcf — feat(errors): add global error handling, page error boundary and startup fallback
 
-Not yet committed (branch `feat/phase6-quality`, from `master` `c088fc3`); reconcile with commit
-IDs on the next refresh.
+- **Date:** 2026-12-15 07:06:27 +0530
+- **Changed paths:** `A` `src/services/errors.ts`, `src/lib/startupError.ts`,
+  `src/components/shared/ErrorBoundary.vue`, `src/components/shared/LoadErrorState.vue`;
+  `M` `src/main.ts`, `src/App.vue`.
+- **Description:** Logs unhandled errors and shows them as a toast, adds a page error boundary
+  that keeps navigation working, reloads once per version on stale lazy chunks, and shows a
+  Reload screen when startup fails.
 
+## b41e7f9e9233017f7e21d22eaeda12683f6f1b7a — feat(a11y): add skip link, axe-core scan and fix accessibility findings
+
+- **Date:** 2026-12-15 07:06:27 +0530
 - **Changed paths:**
-  - `A` `src/services/errors.ts` (global handlers, chunk-error reload-once, render-error
-    classification), `A` `src/lib/startupError.ts` (startup fallback screen); `M` `src/main.ts`.
-  - `A` `src/components/shared/ErrorBoundary.vue`, `A` `src/components/shared/LoadErrorState.vue`,
-    `A` `src/components/layout/SkipLink.vue`; `M` `src/App.vue` (layout load fallback),
-    `src/layouts/DesktopLayout.vue`, `src/layouts/MobileLayout.vue`.
-  - `M` fixes from the accessibility scan: `src/styles/main.css` and
-    `src/styles/accents.css` (WCAG AA colour tokens for every accent, light and dark);
-    `src/components/ui/slider/Slider.vue` (thumb names) and `src/components/ui/table/Table.vue`
-    (focusable scroll container), both vendored with commented project changes;
+  - `A` `src/components/layout/SkipLink.vue`, `scripts/a11y-check.ts`,
+    `scripts/a11y-allowlist.json`, `scripts/lib/tauri-webdriver.ts`.
+  - `M` `scripts/smoke-native.ts`, `package.json`, `bun.lock`, `tsconfig.node.json`,
+    `src/layouts/{Desktop,Mobile}Layout.vue`, `src/styles/{main,accents}.css`,
+    `src/components/ui/{slider/Slider,table/Table}.vue`,
     `src/components/layout/{UserMenu,CommandPalette}.vue`,
     `src/components/forms/{FileDropzone,MultiSelect}.vue`,
     `src/components/native/{LogsCard,FileDialogsCard}.vue`,
-    `src/components/files/DeviceFileBrowser.vue`, and the pages `auth`, `calendar` (tinted
-    events), `chat`, `components/{FormControls,Overlays}Showcase` (stepper and command menu
-    names), `editors`, `files`, `forms`, `kanban` (empty column state),
-    `settings/StorageSettings` (loading/error states, valid `<dl>`) and `tables`.
-  - `A` `scripts/a11y-check.ts`, `A` `scripts/a11y-allowlist.json`, `A`
-    `scripts/lib/tauri-webdriver.ts` (shared WebDriver harness); `M` `scripts/smoke-native.ts`
-    (uses the harness); `M` `package.json` (`a11y:check`, dev dependency `axe-core` 4.14.1),
-    `bun.lock`; `M` `tsconfig.node.json` (`@/` path for scripts).
-  - `A` `src/__tests__/phase6.test.ts`.
-  - `M` `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `doc/*`.
-- **Description:** Phase 6. Adds app-wide error handling (logged and shown as a toast, page
-  error card, one reload per version for stale chunks, startup fallback screen), a skip link,
-  an axe-core scan of every route inside the real Linux app, fixes for the scan's findings, and
-  regression tests.
+    `src/components/files/DeviceFileBrowser.vue` and pages under `src/pages/` (auth, calendar,
+    chat, components, editors, files, forms, kanban, settings/StorageSettings, tables).
+- **Description:** Adds a skip link and an axe-core scan of every route inside the real Linux
+  app (shared WebDriver harness), and fixes the findings: WCAG AA colour tokens for every
+  accent, accessible names, focusable scroll areas and valid list structures.
+
+## e344d9443cb81e063edfc4a33ad326f84c8097d3 — test: cover error handling, accessibility fixes and colour contrast
+
+- **Date:** 2026-12-15 07:06:27 +0530
+- **Changed paths:** `A` `src/__tests__/phase6.test.ts`.
+- **Description:** Regression tests for the error handling, the accessibility fixes and the
+  colour-contrast tokens.
+
+## b6107d94fa9dab2338cc2998315ef62a0ab3133f — docs: document error handling and accessibility checks
+
+- **Date:** 2026-12-15 07:06:27 +0530
+- **Changed paths:** `M` `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
+  `doc/architecture.md`, `doc/tech-stack.md`, `doc/technical-log.md`.
+- **Description:** Documents the Phase 6 error handling and accessibility checks and refreshes
+  the generated `doc/` files. (These four commits replace the earlier "uncommitted" Phase 6
+  entry.)
+
+## Uncommitted working-tree changes (README screenshots and development guide)
+
+Not yet committed (branch `docs/readme-screenshots`, from `master` `b6107d9`); reconcile with
+commit IDs on the next refresh.
+
+- **Changed paths:** `M` `README.md`; `A` `doc/development.md`; `A`
+  `docs/screenshots/{dashboard-light,dashboard-dark,charts,calendar,kanban,android}.png`;
+  `M` `CONTRIBUTING.md`, `CHANGELOG.md`, `doc/releases.md`, `doc/technical-log.md`.
+- **Description:** Shortens the README to an overview, a screenshot gallery, a feature summary
+  and a quick start. The command table, Android, release naming, versioning, release workflow,
+  platform status and troubleshooting sections move unchanged to `doc/development.md`.
+  Desktop screenshots come from the browser preview (headless Edge); the Android screenshot
+  comes from the emulator run.
