@@ -133,6 +133,9 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- Release workflow: the Android job no longer fails on a broken pipe from `yes` when accepting
+  SDK licences, and the APK version check no longer reads `aapt2` output through `head`. Both
+  failed under the runner's `pipefail` shell.
 - `scripts/docker.ps1` no longer fails under Windows PowerShell 5.1 when Docker writes progress
   to stderr.
 - On Android and other edge-to-edge screens, the drawer's close button and last item no longer

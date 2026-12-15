@@ -252,11 +252,9 @@ Committed in `6ea1ea5`.
   the generated `doc/` files. (These four commits replace the earlier "uncommitted" Phase 6
   entry.)
 
-## Uncommitted working-tree changes (README screenshots and development guide)
+## 9de624bbeb9caae001589cb6f3941f793b0805bc — docs: shorten README, add screenshots and a development guide
 
-Not yet committed (branch `docs/readme-screenshots`, from `master` `b6107d9`); reconcile with
-commit IDs on the next refresh.
-
+- **Date:** 2026-12-15 07:14:46 +0530
 - **Changed paths:** `M` `README.md`; `A` `doc/development.md`; `A`
   `docs/screenshots/{dashboard-light,dashboard-dark,charts,calendar,kanban,android}.png`;
   `M` `CONTRIBUTING.md`, `CHANGELOG.md`, `doc/releases.md`, `doc/technical-log.md`.
@@ -264,4 +262,18 @@ commit IDs on the next refresh.
   and a quick start. The command table, Android, release naming, versioning, release workflow,
   platform status and troubleshooting sections move unchanged to `doc/development.md`.
   Desktop screenshots come from the browser preview (headless Edge); the Android screenshot
-  comes from the emulator run.
+  comes from the emulator run. (Merged as PR #5; replaces the earlier "uncommitted" entry.)
+
+## Uncommitted working-tree changes (release workflow: Android pipe failures)
+
+Not yet committed (branch `fix/release-android-sdk`, from `master` `9de624b`); reconcile with
+commit IDs on the next refresh.
+
+- **Changed paths:** `M` `.github/workflows/release.yml`; `M` `src/__tests__/phase5.test.ts`;
+  `M` `CHANGELOG.md`, `doc/technical-log.md`.
+- **Description:** The first release dry run (run 49439819901) failed the Android job: under
+  the runner's `bash -e -o pipefail`, `yes | sdkmanager --licenses` failed on `yes`'s broken
+  pipe. The licence step now ignores only `yes`'s exit status. The APK version check had the
+  same flaw (`aapt2 dump badging | head -n 1` failed 10 of 10 times in the Android image); it
+  now uses `sed -n 1p`, and the `grep -q` checks read a here-string instead of a pipe. A test
+  rejects `| head`, `| grep -q` and unguarded `yes |` in workflows.
