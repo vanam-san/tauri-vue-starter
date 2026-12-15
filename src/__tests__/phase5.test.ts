@@ -358,6 +358,17 @@ describe('workflows', () => {
     expect(both).not.toMatch(/bun install(?! --frozen-lockfile)/)
   })
 
+  it('have no pipes that pipefail turns into spurious failures', () => {
+    // Workflow steps run with `bash -e -o pipefail`. A reader that stops early (head,
+    // grep -q) or a writer that never stops (yes) fails the step on a broken pipe even
+    // when the real command succeeded. Release dry run 49439819901 failed this way.
+    const lines = both.split('\n').map((l) => l.trim()).filter((l) => !l.startsWith('#'))
+    expect(lines.filter((l) => /\|\s*head\b/.test(l))).toEqual([])
+    expect(lines.filter((l) => /\|\s*grep\s+(-\w*q|--quiet)/.test(l))).toEqual([])
+    expect(lines.filter((l) => /(^|[;&(]\s*)yes\s*\|/.test(l))).toEqual([])
+    expect(release).toContain('{ yes || true; } | "$sdkmanager" --licenses')
+  })
+
   it('pin every action to a full commit SHA', () => {
     const uses = [...both.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]!)
     expect(uses.length).toBeGreaterThan(10)

@@ -225,7 +225,9 @@ jobs:
       - name: Install Android SDK platform, build-tools and NDK
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null
+          # Steps run with `bash -e -o pipefail`: when sdkmanager stops reading, `yes`
+          # fails with "Broken pipe". Ignore only that; a failing sdkmanager still fails.
+          { yes || true; } | "$sdkmanager" --licenses > /dev/null
           "$sdkmanager" --install "$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$ANDROID_NDK"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK" >> "$GITHUB_ENV"
       - run: bun install --frozen-lockfile
@@ -265,10 +267,12 @@ jobs:
           expected_name="$(bun scripts/version.ts show)"
           expected_code="$(bun scripts/version.ts android-code)"
           for apk in dist-artifacts/*.apk; do
-            badging="$("$aapt2" dump badging "$apk" | head -n 1)"
+            # sed reads all of aapt2's output; `head` would close the pipe early and
+            # pipefail would fail the step on aapt2's broken pipe.
+            badging="$("$aapt2" dump badging "$apk" | sed -n 1p)"
             echo "$apk: $badging"
-            echo "$badging" | grep -q "versionCode='$expected_code'" || { echo "::error::$apk versionCode is not $expected_code"; exit 1; }
-            echo "$badging" | grep -q "versionName='$expected_name'" || { echo "::error::$apk versionName is not $expected_name"; exit 1; }
+            grep -q "versionCode='$expected_code'" <<< "$badging" || { echo "::error::$apk versionCode is not $expected_code"; exit 1; }
+            grep -q "versionName='$expected_name'" <<< "$badging" || { echo "::error::$apk versionName is not $expected_name"; exit 1; }
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
