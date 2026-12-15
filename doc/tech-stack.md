@@ -138,9 +138,11 @@ points to.
 | `dtolnay/rust-toolchain` | master at 2026-12-10 | `d915a31d3cb64096b97269d1c7dd6373c82e7d31`; toolchain `RUST_TOOLCHAIN: 1.100.1` (matches the Dockerfile) |
 | `Swatinem/rust-cache` | v2.9.3 | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` |
 | `actions/setup-java` | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880`; Temurin `JAVA_VERSION: 25` (LTS; major only, latest patch) |
+| `gradle/actions/setup-gradle` | v6.5.0 | `e8fca55a592a1b6a1217db26eec54c8faaf5aceb`; `cache-provider: basic` (GitHub Actions cache only); also validates the Gradle wrapper checksum |
 | `actions/upload-artifact` / `download-artifact` | v7.0.2 / v8.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` / `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | Runners | `ubuntu-24.04`, `ubuntu-22.04` (Linux release builds), `windows-latest`, `macos-latest` | `-latest` labels float with GitHub's images |
-| Android SDK in CI | `platforms;android-37.0`, build-tools 37.0.0, NDK 30.0.16248370 | installed with the runner's preinstalled `sdkmanager`; same values as the Android Dockerfile |
+| Android SDK in CI | `platforms;android-37.0`, build-tools 37.0.0, NDK 30.0.16248370 | installed with the runner's preinstalled `sdkmanager` in `android-build.yml`; same values as the Android Dockerfile |
+| Gradle download retries | 8 attempts, 2000 ms initial back-off | Gradle internal system properties set in the runner's `~/.gradle/gradle.properties` (Gradle 9.9.2 retries HTTP 408 and 429; defaults 3 and 1000 ms) |
 | `gh` CLI | runner-provided, unpinned | checks for an existing release and creates the draft |
 
 ## SQL approach

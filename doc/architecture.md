@@ -1,7 +1,7 @@
 # Architecture
 
-Generated from the repository structure at commit `c088fc3` plus the uncommitted Phase 6
-working tree. Refresh when components or their relationships change.
+Generated from the repository structure at commit `47e96b5` plus the uncommitted shared Android
+build workflow. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
@@ -90,13 +90,20 @@ flowchart TB
   subgraph GitHub["GitHub Actions (.github/workflows/)"]
     ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows/macOS: fmt · clippy · cargo test · tauri build --debug"]
     rel["release.yml (tag vX.Y.Z or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → draft release"]
-    secrets[("Repository secrets<br/>optional Windows / Apple / Android signing")]
+    androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
+    gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
+    secrets[("Repository secrets<br/>optional Windows / Apple / Android signing<br/>optional Android debug keystore")]
   end
   ci -. "runs" .-> bun
+  ci -- "debug: true → debug APK artifact" --> androidwf
+  rel -- "debug: false → release-android-arm64" --> androidwf
+  androidwf <-. "restore / save" .-> gcache
+  androidwf -- "bundles:collect" --> collect
   rel -- "release:check --release --tag" --> version
   rel -- "bun run tauri build / tauri android build" --> collect
   rel --> manifest
   secrets -. "signing env" .-> rel
+  secrets -. "only the Android keystore secrets" .-> androidwf
   bun --> Frontend
   bun -- "tauri build: beforeBuildCommand = bun run build" --> Backend
   wdlib -. "drives" .-> Backend

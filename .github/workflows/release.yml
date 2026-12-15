@@ -25,12 +25,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Keep in step with docker/toolchain.Dockerfile and docker/android.Dockerfile.
+  # Keep in step with docker/toolchain.Dockerfile. The Android versions (JDK, SDK, NDK)
+  # are in android-build.yml.
   RUST_TOOLCHAIN: 1.100.1
-  JAVA_VERSION: '25' # LTS; same major as docker/android.Dockerfile
-  ANDROID_PLATFORM: platforms;android-37.0
-  ANDROID_BUILD_TOOLS: 37.0.0
-  ANDROID_NDK: 30.0.16248370
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -195,92 +192,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Shared with ci.yml; see android-build.yml. Only the release signing secrets are passed.
   android:
     name: Build android-arm64
     needs: validate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    env:
-      HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-          targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri
-          key: release-aarch64-linux-android
-      - name: Install Android SDK platform, build-tools and NDK
-        run: |
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          # Steps run with `bash -e -o pipefail`: when sdkmanager stops reading, `yes`
-          # fails with "Broken pipe". Ignore only that; a failing sdkmanager still fails.
-          { yes || true; } | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" --install "$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$ANDROID_NDK"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK" >> "$GITHUB_ENV"
-      - run: bun install --frozen-lockfile
-
-      - name: Android release signing
-        if: env.HAS_ANDROID_KEYSTORE == 'true'
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        # Read by src-tauri/gen/android/app/build.gradle.kts.
-        run: |
-          keystore="$RUNNER_TEMP/release.keystore"
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          {
-            echo "ANDROID_KEYSTORE_PATH=$keystore"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-
-      - name: Build APK and AAB (arm64)
-        run: bun run tauri android build --ci --apk --aab --target aarch64
-
-      - name: Collect versioned packages
-        run: |
-          if [ "$HAS_ANDROID_KEYSTORE" != "true" ]; then
-            echo "::warning::No Android keystore; the APK and AAB are unsigned and marked _unsigned."
-          fi
-          bun run bundles:collect
-          bun run release:manifest --check --release --require "apk:arm64-v8a,aab:arm64-v8a"
-
-      - name: Check the APK's own version
-        run: |
-          aapt2="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt2"
-          expected_name="$(bun scripts/version.ts show)"
-          expected_code="$(bun scripts/version.ts android-code)"
-          for apk in dist-artifacts/*.apk; do
-            # sed reads all of aapt2's output; `head` would close the pipe early and
-            # pipefail would fail the step on aapt2's broken pipe.
-            badging="$("$aapt2" dump badging "$apk" | sed -n 1p)"
-            echo "$apk: $badging"
-            grep -q "versionCode='$expected_code'" <<< "$badging" || { echo "::error::$apk versionCode is not $expected_code"; exit 1; }
-            grep -q "versionName='$expected_name'" <<< "$badging" || { echo "::error::$apk versionName is not $expected_name"; exit 1; }
-          done
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-android-arm64
-          path: dist-artifacts/*
-          if-no-files-found: error
-          retention-days: 14
+    uses: ./.github/workflows/android-build.yml
+    with:
+      debug: false
+      artifact-name: release-android-arm64
+      retention-days: 14
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   publish:
     name: Checksums, manifest and draft release
