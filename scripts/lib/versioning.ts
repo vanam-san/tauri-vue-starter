@@ -96,6 +96,87 @@ export function checkNewerThanReleases(version: string, tagVersions: string[]): 
 }
 
 // ---------------------------------------------------------------------------
+// Bumps from Conventional Commits
+// ---------------------------------------------------------------------------
+
+/** How much a set of changes needs: nothing, or a patch, minor or major release. */
+export type BumpLevel = 'none' | BumpPart
+
+const LEVEL_ORDER: Record<BumpLevel, number> = { none: 0, patch: 1, minor: 2, major: 3 }
+
+/** The larger of two bump levels. */
+export function maxBump(a: BumpLevel, b: BumpLevel): BumpLevel {
+  return LEVEL_ORDER[a] >= LEVEL_ORDER[b] ? a : b
+}
+
+/** Header `type(scope)!: description` of a Conventional Commit. */
+const COMMIT_HEADER = /^(\w+)(?:\([^)]*\))?(!)?: \S/
+/** Footer that marks a breaking change. */
+const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: \S/m
+
+/**
+ * The bump one commit message needs: a breaking change (`type!:` or a `BREAKING CHANGE:`
+ * footer) → major, `feat` → minor, `fix` or `perf` → patch, anything else → none.
+ */
+export function commitBump(message: string): BumpLevel {
+  const header = message.trimStart().split('\n', 1)[0] ?? ''
+  const m = header.match(COMMIT_HEADER)
+  if (!m) return 'none'
+  if (m[2] === '!' || BREAKING_FOOTER.test(message)) return 'major'
+  const type = m[1]!.toLowerCase()
+  if (type === 'feat') return 'minor'
+  if (type === 'fix' || type === 'perf') return 'patch'
+  return 'none'
+}
+
+export interface RequiredBump {
+  level: BumpLevel
+  /** First line of every commit that needs a release, with the level it needs. */
+  reasons: { header: string; level: BumpPart }[]
+}
+
+/** The bump a set of commits needs: the largest any single commit needs. */
+export function requiredBump(messages: string[]): RequiredBump {
+  let level: BumpLevel = 'none'
+  const reasons: RequiredBump['reasons'] = []
+  for (const message of messages) {
+    const own = commitBump(message)
+    if (own === 'none') continue
+    level = maxBump(level, own)
+    reasons.push({ header: message.trimStart().split('\n', 1)[0]!, level: own })
+  }
+  return { level, reasons }
+}
+
+/** Which part changed from one version to a newer one (none when equal). */
+export function bumpBetween(from: string, to: string): BumpLevel {
+  const a = parseSemver(from)
+  const b = parseSemver(to)
+  if (compareSemver(to, from) <= 0) return 'none'
+  if (b.major !== a.major) return 'major'
+  if (b.minor !== a.minor) return 'minor'
+  return 'patch'
+}
+
+/**
+ * The new version must be at least as large a bump over the previous release as its
+ * commits need: a `feat` cannot ship as a patch, a breaking change not as a minor.
+ * A larger bump than needed is allowed.
+ */
+export function checkBumpCoversCommits(previous: string, next: string, messages: string[]): string | undefined {
+  const { level, reasons } = requiredBump(messages)
+  const actual = bumpBetween(previous, next)
+  if (LEVEL_ORDER[actual] >= LEVEL_ORDER[level]) return undefined
+  const why = reasons.filter((r) => r.level === level).map((r) => `"${r.header}"`).join(', ')
+  return `${previous} → ${next} is a ${actual} bump, but the commits since v${previous} need a ${level} bump (${why}); use bun run version:auto`
+}
+
+/** The newest release tag older than `version`, i.e. the release a new version follows. */
+export function previousRelease(version: string, tagVersions: string[]): string | undefined {
+  return tagVersions.filter((t) => compareSemver(t, version) < 0).sort(compareSemver).at(-1)
+}
+
+// ---------------------------------------------------------------------------
 // Reading and rewriting the version files
 // ---------------------------------------------------------------------------
 

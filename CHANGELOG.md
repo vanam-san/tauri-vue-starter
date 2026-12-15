@@ -6,6 +6,22 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `bun run version:auto` picks the Semantic Versioning bump from the Conventional Commits since
+  the last release tag (breaking → major, `feat` → minor, `fix`/`perf` → patch) and applies it.
+- The release tag goes out with the release PR: `release-tag.yml` tags the merge commit when a
+  PR that changes `VERSION` merges into `master` and calls the release workflow with that tag.
+
+### Changed
+
+- `release:check` refuses a release whose bump is smaller than its commits need. CI checks out
+  the full history for it.
+- `release.yml` can be called with a tag (`workflow_call`) and takes the tag from its input
+  instead of the triggering ref.
+- `AGENTS.md`, `CONTRIBUTING.md`, the development guide and the PR template describe the bump
+  rules and the tag-with-PR release flow.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

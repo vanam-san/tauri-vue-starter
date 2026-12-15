@@ -1,7 +1,7 @@
 # Architecture
 
-Generated from the repository structure at commit `132d83f`. Refresh when components or their
-relationships change.
+Generated from the repository structure at commit `f23f933` plus the uncommitted release-tag
+workflow. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
@@ -75,7 +75,7 @@ flowchart TB
     wdlib["scripts/lib/tauri-webdriver.ts<br/>Xvfb + tauri-driver session harness"]
     smoke["scripts/smoke-native.ts<br/>two launches via WebDriver, restart persistence"]
     a11y["scripts/a11y-check.ts<br/>axe-core in the real webview: every route,<br/>1440/375 px, light/dark → test-results/a11y-report.json"]
-    version["VERSION → package.json, tauri.conf.json, Cargo.toml, Cargo.lock, CHANGELOG<br/>scripts/version.ts (bump) · scripts/release-check.ts (tag, changelog, versionCode)"]
+    version["VERSION → package.json, tauri.conf.json, Cargo.toml, Cargo.lock, CHANGELOG<br/>scripts/version.ts (bump) · scripts/release-check.ts (tag, changelog, versionCode, bump vs commits)"]
     androidimg["Android toolchain image<br/>JDK 25 LTS · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
     collect["scripts/collect-bundles.ts<br/>bundles → dist-artifacts/Tauri_Vue_UI_Template_&lt;ver&gt;_&lt;arch&gt;.*"]
     manifest["scripts/release-manifest.ts<br/>name gate · SHA256SUMS.txt · release-manifest.json"]
@@ -89,7 +89,8 @@ flowchart TB
 
   subgraph GitHub["GitHub Actions (.github/workflows/)"]
     ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows/macOS: fmt · clippy · cargo test · tauri build --debug"]
-    rel["release.yml (tag vX.Y.Z or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → draft release"]
+    tagwf["release-tag.yml (push to master changing VERSION)<br/>skip if tagged → release:check --release (bump vs commits)<br/>→ tag merge commit vX.Y.Z → call release.yml"]
+    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → draft release"]
     androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
     gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
     secrets[("Repository secrets<br/>optional Windows / Apple / Android signing<br/>optional Android debug keystore")]
@@ -100,6 +101,9 @@ flowchart TB
   androidwf <-. "restore / save" .-> gcache
   androidwf -- "bundles:collect" --> collect
   rel -- "release:check --release --tag" --> version
+  tagwf -- "release:check --release --tag" --> version
+  tagwf -- "workflow_call (tag)" --> rel
+  secrets -. "signing secrets, passed explicitly" .-> tagwf
   rel -- "bun run tauri build / tauri android build" --> collect
   rel --> manifest
   secrets -. "signing env" .-> rel
@@ -161,7 +165,12 @@ flowchart TB
   - `scripts/lib/release-manifest.ts` is the release name gate. `collect-bundles.ts`,
     `release-manifest.ts` and the release workflow all apply it, so no file without the product,
     version and a real architecture in its name can be published.
-  - The release workflow only creates a draft release; publishing is a manual step.
+  - The bump follows Semantic Versioning from the Conventional Commits since the last tag
+    (breaking → major, `feat` → minor, `fix`/`perf` → patch). `version:auto` applies it, and
+    `release:check` refuses a smaller bump.
+  - The tag goes out with the release PR: `release-tag.yml` tags the merge commit when `VERSION`
+    changes on `master` and calls `release.yml`. The release workflow only creates a draft
+    release; publishing is a manual step.
 - **Error handling.**
   - `services/errors.ts` installs `app.config.errorHandler`, `router.onError` and window
     `unhandledrejection` / `error` / `vite:preloadError` listeners. Every error is written to the

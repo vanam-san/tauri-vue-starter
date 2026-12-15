@@ -87,11 +87,18 @@ breaking changes with `!` or a `BREAKING CHANGE:` footer. Pull request titles us
     (focusable scroll container).
 - **Version:** `VERSION` is the single source of truth. Never edit version numbers in
   `package.json`, `tauri.conf.json`, `Cargo.toml` or `Cargo.lock` by hand; use
-  `bun run version:patch|minor|major` (it also moves the `[Unreleased]` changelog notes under
-  the new version) and check with `bun run release:check`.
-- **Releases:** maintainers push a `vX.Y.Z` tag after the version bump is merged. The release
-  workflow builds every platform and creates a draft GitHub release; see the
-  [development guide](doc/development.md#releases). Never reuse or overwrite a released version.
+  `bun run version:auto` (or `version:patch|minor|major`; each also moves the `[Unreleased]`
+  changelog notes under the new version) and check with `bun run release:check`.
+- **Which bump:** the project follows [Semantic Versioning](https://semver.org/), and the bump
+  comes from the commit types since the last release: a breaking change (`type!:` or a
+  `BREAKING CHANGE:` footer) → **major**, `feat` → **minor**, `fix` or `perf` → **patch**. Other
+  types alone need no release. `bun run version:auto` picks it for you, and CI refuses a release
+  PR whose bump is smaller than its commits need.
+- **Releases:** a maintainer opens a release PR (`bun run version:auto`, title
+  `chore(release): vX.Y.Z`). Merging it tags the merge commit `vX.Y.Z` automatically
+  (`release-tag.yml`), and the release workflow builds every platform and creates a draft GitHub
+  release for a maintainer to publish; see the [development guide](doc/development.md#releases).
+  Do not push release tags by hand. Never reuse or overwrite a released version.
 - **CI:** `.github/workflows/ci.yml` runs on every pull request. Workflows use Bun only (no
   Node, npm or other package-manager setup), and actions are pinned to commit SHAs.
 - **Platforms:** the frontend is shared by desktop and Android. Gate desktop-only features so they

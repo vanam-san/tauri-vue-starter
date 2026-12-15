@@ -326,22 +326,49 @@ Committed in `6ea1ea5`.
   master, so it is treated as flaky, not investigated. (Merged as PR #9 from `f98463c`; replaces
   the earlier "uncommitted" entry.)
 
-## 3f945b2 — docs: refresh generated docs after the Android CI merge
+## 6a461dc1e886cd65136e262a679107b5042de0f9 — docs: refresh generated docs after the Android CI merge
 
-- **Date:** 2026-12-15
+- **Date:** 2026-12-15 18:41:50 +0530
 - **Changed paths:** `M` `doc/technical-log.md`, `doc/architecture.md`.
 - **Description:** Reconciles the PR #9 entry with its commit ID and CI results and moves the
-  architecture header to `132d83f`. No code changes.
+  architecture header to `132d83f`. No code changes. (Merged as PR #10 from `3f945b2`, rebased.)
 
-## Uncommitted working-tree changes (v1.0.0 release preparation)
+## f23f933908867974243c4dc42f54f24481b2fd7b — chore(release): prepare v1.0.0 and make changelog tests release-safe
 
-Not yet committed (branch `docs/refresh-after-android-ci`, on `3f945b2`); reconcile with commit
-IDs on the next refresh.
-
+- **Date:** 2026-12-15 18:42:00 +0530
 - **Changed paths:** `M` `CHANGELOG.md`, `src/__tests__/phase5.test.ts`, `doc/technical-log.md`.
 - **Description:** `bun run version:changelog --date 2026-12-15` moves the `[Unreleased]` notes
   under `## [1.0.0] - 2026-12-15`; `release:check --tag v1.0.0 --release` passes. Three
   `phase5.test.ts` tests assumed the real changelog still had unreleased notes, so the first
   release broke them: the end-to-end version tests now use a fixture `CHANGELOG.md` in their
   scratch copy, and the real-changelog test accepts either non-empty unreleased notes or a
-  non-empty section for the current `VERSION`. 198 tests pass.
+  non-empty section for the current `VERSION`. 198 tests pass. (Merged as PR #10 from
+  `81f54ae`, rebased; CI on master passed. Tagged `v1.0.0`, which started release run
+  49551905765.)
+
+## Uncommitted working-tree changes (release tag with the release PR)
+
+Not yet committed (branch `feat/release-auto-tag`, from `master` `f23f933`); reconcile with
+commit IDs on the next refresh.
+
+- **Changed paths:** `A` `.github/workflows/release-tag.yml`; `M` `.github/workflows/release.yml`,
+  `.github/workflows/ci.yml`, `.github/PULL_REQUEST_TEMPLATE.md`; `M` `scripts/version.ts`,
+  `scripts/release-check.ts`, `scripts/lib/versioning.ts`, `scripts/lib/version-sources.ts`,
+  `package.json`; `M` `src/__tests__/phase5.test.ts`; `M` `AGENTS.md`, `CONTRIBUTING.md`,
+  `CHANGELOG.md`, `doc/development.md`, `doc/architecture.md`, `doc/tech-stack.md`,
+  `doc/technical-log.md`.
+- **Description:** The owner asked that release tags go out with the release PR and that bumps
+  follow Semantic Versioning by commit type. `versioning.ts` maps Conventional Commits to a bump
+  (`type!:` or a `BREAKING CHANGE:` footer → major, `feat` → minor, `fix`/`perf` → patch, others
+  none) and checks that a new version covers the commits since the previous release tag.
+  `bun run version:auto` applies the bump those commits need; `release:check` fails a smaller
+  bump whenever `VERSION` is ahead of the last tag (a warning without git history, a failure
+  with `--release`), and CI's frontend checkout fetches full history for it. The new
+  `release-tag.yml` runs on pushes to `master` that change `VERSION`: it skips a tagged version,
+  runs `release:check --release --tag`, tags the merge commit, pushes the tag and calls
+  `release.yml` (now also a `workflow_call` with a `tag` input and twelve optional signing
+  secrets, passed explicitly) because a tag pushed with the workflow token starts no workflow.
+  `release.yml` reads the tag from `RELEASE_TAG` instead of `GITHUB_REF_NAME`. 29 new tests
+  cover the commit mapping, the bump gate, `version:auto` and `release:check` on scratch git
+  repositories, and the workflow wiring; 227 tests pass. The workflows themselves have not run
+  yet; the next release PR is their first real run.

@@ -50,6 +50,20 @@ export function readAllVersions(root: string): [string, string | undefined][] {
   return VERSION_SOURCES.map((s) => [s.path, s.read(readText(root, s.path))])
 }
 
+/**
+ * Full messages of the commits after `fromRef` up to HEAD, or undefined when git or the ref is
+ * not available (for example a shallow clone without tags).
+ */
+export function gitCommitMessages(root: string, fromRef: string): string[] | undefined {
+  try {
+    const r = Bun.spawnSync(['git', 'log', '--format=%B%x1e', `${fromRef}..HEAD`], { cwd: root, stdout: 'pipe', stderr: 'pipe' })
+    if (r.exitCode !== 0) return undefined
+    return r.stdout.toString().split('\x1e').map((m) => m.trim()).filter(Boolean)
+  } catch {
+    return undefined
+  }
+}
+
 /** Local git tags, or undefined when git is not available or this is not a repository. */
 export function gitTags(root: string): string[] | undefined {
   try {

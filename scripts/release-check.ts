@@ -9,15 +9,22 @@
  *   --release     also require a non-empty CHANGELOG section for VERSION and a version
  *                 newer than every other vX.Y.Z tag, so the Android versionCode increases
  *   --notes <file> write that CHANGELOG section to <file> (for the GitHub release body)
+ *
+ * When VERSION is newer than the last release tag (a release PR, or the release itself),
+ * it also checks that the bump is at least what the Conventional Commits since that tag
+ * need: breaking → major, feat → minor, fix/perf → patch. Without the tags or history
+ * this is a warning, and in --release mode a failure.
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { gitTags, readAllVersions, readText, readVersionFile } from './lib/version-sources.ts'
+import { gitCommitMessages, gitTags, readAllVersions, readText, readVersionFile } from './lib/version-sources.ts'
 import {
   androidVersionCode,
   changelogSection,
+  checkBumpCoversCommits,
   checkNewerThanReleases,
   parseSemver,
+  previousRelease,
   releaseTagVersions,
   versionFromTag,
 } from './lib/versioning.ts'
@@ -74,6 +81,31 @@ if (release && !semverProblem) {
     const versions = releaseTagVersions(tags)
     check(checkNewerThanReleases(expected, versions), `newer than earlier releases (${versions.filter((v) => v !== expected).map((v) => `v${v}`).join(', ') || 'none'})`)
   }
+}
+
+if (!semverProblem) checkBump()
+
+/** A pending release must bump at least as much as its commits need. */
+function checkBump() {
+  const unavailable = (why: string) => {
+    if (release) problems.push(`${why}; cannot check the bump against the commits`)
+    else console.warn(`warn ${why}; bump not checked against the commits`)
+  }
+  const tags = gitTags(root)
+  if (tags === undefined) return unavailable('git tags unavailable')
+  const versions = releaseTagVersions(tags)
+  if (versions.includes(expected) && !release) {
+    ok(`VERSION ${expected} is already released; no pending bump to check`)
+    return
+  }
+  const previous = previousRelease(expected, versions)
+  if (previous === undefined) {
+    ok(`first release; no earlier tag to compare the bump with`)
+    return
+  }
+  const messages = gitCommitMessages(root, `v${previous}`)
+  if (messages === undefined) return unavailable(`commits since v${previous} unavailable (shallow clone?)`)
+  check(checkBumpCoversCommits(previous, expected, messages), `bump v${previous} → ${expected} covers the ${messages.length} commit(s) since v${previous}`)
 }
 
 if (problems.length) {

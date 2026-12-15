@@ -1,6 +1,7 @@
 # Release pipeline.
 #
-# Push a tag vX.Y.Z (matching VERSION) to build every platform, collect the outputs
+# Merging a release PR runs release-tag.yml, which tags VERSION and calls this workflow
+# with that tag; pushing a tag vX.Y.Z by hand also starts it. Either way it builds every platform, collect the outputs
 # under versioned names, compute SHA256 checksums and the JSON manifest from the
 # real files, and create a DRAFT GitHub release. A maintainer reviews and publishes
 # the draft. Any failed target fails the run; nothing partial is released.
@@ -16,6 +17,37 @@ on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: The vX.Y.Z tag to release (already pushed by the caller)
+        required: true
+        type: string
+    secrets:
+      WINDOWS_CERTIFICATE:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +61,9 @@ env:
   # are in android-build.yml.
   RUST_TOOLCHAIN: 1.100.1
   CARGO_TERM_COLOR: always
+  # The tag being released: the caller's input (release-tag.yml), the pushed tag, or empty
+  # for a dry run. In a called workflow github.ref is the caller's branch, not the tag.
+  RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   validate:
@@ -48,8 +83,8 @@ jobs:
       - id: mode
         name: Check versions, tag and changelog
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            bun run release:check --release --tag "$GITHUB_REF_NAME" --notes release-notes.md
+          if [ -n "$RELEASE_TAG" ]; then
+            bun run release:check --release --tag "$RELEASE_TAG" --notes release-notes.md
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             bun run release:check
@@ -61,8 +96,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::A release for $GITHUB_REF_NAME already exists; it will not be overwritten."
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release for $RELEASE_TAG already exists; it will not be overwritten."
             exit 1
           fi
       - run: bun run lint
@@ -213,7 +248,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write # create the draft release (tag runs only)
+      contents: write # create the draft release (release runs only)
     defaults:
       run:
         shell: bash
@@ -236,7 +271,7 @@ jobs:
       - name: Name gate, checksums and manifest
         run: |
           args=(--release --require "nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then args+=(--tag "$GITHUB_REF_NAME"); fi
+          if [ -n "$RELEASE_TAG" ]; then args+=(--tag "$RELEASE_TAG"); fi
           bun run release:manifest "${args[@]}"
           (cd dist-artifacts && sha256sum --check --strict SHA256SUMS.txt)
           ls -l dist-artifacts
@@ -252,9 +287,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist-artifacts/* \
+          gh release create "$RELEASE_TAG" dist-artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
             --draft --verify-tag \
-            --title "Tauri Vue UI Template $GITHUB_REF_NAME" \
+            --title "Tauri Vue UI Template $RELEASE_TAG" \
             --notes-file release-notes.md
-          echo "Draft release $GITHUB_REF_NAME created. Review it on GitHub and publish it manually."
+          echo "Draft release $RELEASE_TAG created. Review it on GitHub and publish it manually."

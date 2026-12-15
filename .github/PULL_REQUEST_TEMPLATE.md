@@ -30,7 +30,10 @@
 
 ## Checklist
 
-- [ ] The title follows Conventional Commits.
+- [ ] The title follows Conventional Commits; a breaking change uses `type!:` or a `BREAKING CHANGE:` footer.
+- [ ] Release PR only (`chore(release): vX.Y.Z`): the bump comes from `bun run version:auto` and
+      matches the commits since the last tag. Merging tags `vX.Y.Z` and starts the release; do
+      not push the tag by hand.
 - [ ] Tests were added or updated for changed behaviour.
 - [ ] README, `CHANGELOG.md` (`[Unreleased]`) and affected `doc/` files are updated.
 - [ ] Only Bun was used for JavaScript tooling; no other lockfiles were added.

@@ -24,7 +24,9 @@ When documents conflict, the mandatory Bun rules below win; report any unresolve
 - Implement real, working files and features — not proposals, placeholder pages or TODO stubs.
 - Keep the workspace buildable after every change; fix errors before moving on.
 - Never invent build results, test results, artifacts or checksums. Only claim what was run.
-- Do not commit, push, tag or publish without the owner's explicit authorization.
+- Do not commit, push, tag or publish without the owner's explicit authorization. A release tag
+  goes out with its release PR: approving and merging the release PR is the authorization for its
+  tag (see "Versioning and releases"). Never push a release tag by hand in a separate step.
 - Keep secrets and signing material out of source control.
 - Refresh the generated `doc/` folder (architecture, technical log, tech stack, releases) as part
   of any change that affects it.
@@ -91,14 +93,32 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - `VERSION` is the single source of truth. It is synchronized to `package.json`,
   `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (and `Cargo.lock`) and Android
   `versionName`/`versionCode`. Android `versionCode` must always increase.
-- Use `bun run version:show|patch|minor|major` and `bun run release:check`. Never silently
-  overwrite an existing release or tag.
+- Follow [Semantic Versioning](https://semver.org/). The bump comes from the Conventional Commits
+  since the last `vX.Y.Z` tag; the largest one wins:
+
+  | Commits since the last release | Bump | From 1.2.3 |
+  |---|---|---|
+  | breaking change: `type!:` or a `BREAKING CHANGE:` footer | major | 2.0.0 |
+  | `feat` | minor | 1.3.0 |
+  | `fix` or `perf` | patch | 1.2.4 |
+  | only `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` | none needed | — |
+
+- Release flow: on a branch, run `bun run version:auto` (it picks the bump above, updates every
+  version file and rolls the changelog; `--dry-run` previews), and open a release PR titled
+  `chore(release): vX.Y.Z`. CI's `release:check` fails a bump smaller than the commits need.
+  When the PR merges, `.github/workflows/release-tag.yml` re-runs the release gate, tags the merge
+  commit `vX.Y.Z` and calls `release.yml`, which creates a **draft** release for the owner to
+  publish. The tag therefore goes out with the PR; do not tag separately.
+- `bun run version:patch|minor|major` remain for a deliberately larger bump; `bun run
+  release:check` still refuses one that is too small. Never silently overwrite, move or delete an
+  existing release or tag.
 - Every distributed artifact includes the version and real architecture in its filename, for
   example `Tauri_Vue_UI_Template_1.0.0_x64-setup.exe`, `Tauri_Vue_UI_Template_1.0.0_amd64.AppImage`
   or `Tauri_Vue_UI_Template_1.0.0_arm64-v8a.apk` (underscores, no spaces; `bun run bundles:collect`
   produces them). Never publish generic names such as
   `setup.exe` or `app.apk`.
-- Release gates: the tag matches `VERSION`; all version files agree; only real build outputs are
+- Release gates: the tag matches `VERSION`; the bump covers the commits since the last tag; all
+  version files agree; only real build outputs are
   collected; SHA256 checksums and the JSON release manifest are computed from those outputs; a
   failed target fails the release instead of publishing a fake or empty artifact; signing
   credentials come only from CI secrets; debug and signed builds are clearly distinguished.
