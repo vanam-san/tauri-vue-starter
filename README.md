@@ -4,11 +4,11 @@ A cross-platform (Windows, macOS, Linux, Android) UI showcase and reusable appli
 built with **Tauri 2, Rust, Vue 3, TypeScript, Vite, Tailwind CSS 4 and shadcn-vue**, using
 **Bun** as the only JavaScript runtime, package manager and script runner.
 
-> **Status:** Phases 0–5 are complete: the foundation, every showcase section, native
+> **Status:** Phases 0–6 are complete: the foundation, every showcase section, native
 > integration (SQLite, file system, dialogs, clipboard, notifications, window controls, tray),
-> desktop and Android packaging, and the versioning, CI and release pipeline. Windows and macOS
-> packages are built only by the release workflow, which has not run yet. Phase 6
-> (accessibility, error handling, regression tests) is still to come.
+> desktop and Android packaging, the versioning, CI and release pipeline, and the quality pass
+> (error handling, accessibility scan and fixes, regression tests). Windows and macOS packages
+> are built only by the release workflow, which has not run yet.
 > See [doc/](doc/) for architecture, technology stack and change history.
 
 ## What works today
@@ -50,6 +50,12 @@ built with **Tauri 2, Rust, Vue 3, TypeScript, Vite, Tailwind CSS 4 and shadcn-v
   - Developer: environment, IPC ping, log viewer.
   - About and Updates: the real version and build information from the Rust `app_info` command.
 - **Version:** shown in the sidebar footer, About and Updates.
+- **Error handling:** unhandled errors are logged (native log file in the app) and shown as a
+  toast. A page that fails to render shows an error card while navigation keeps working, stale
+  files after an update trigger a single reload, and a startup failure shows a Reload screen.
+- **Accessibility:** a "Skip to content" link, labelled controls, keyboard-reachable scroll
+  areas, and colour tokens that meet WCAG AA (4.5:1) for every accent in light and dark mode.
+  `bun run a11y:check` scans every route with axe-core inside the real app.
 - **Tooling:** unit tests (Vitest), ESLint, strict TypeScript, and a Linux toolchain in Docker.
 
 Screenshots are not included yet.
@@ -81,6 +87,7 @@ run under Bun even when their shebang asks for Node.
 | Unit tests | `bun run test` | `./scripts/docker.ps1 bun run test` |
 | Rust format, lint, tests | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (in `src-tauri/`) | `./scripts/docker.ps1 sh -c "cd src-tauri && cargo test"` |
 | Native smoke test (Linux, headless) | — | `./scripts/docker.ps1 bun run smoke:native` (writes screenshots to `test-results/`) |
+| Accessibility scan (Linux, headless) | — | `./scripts/docker.ps1 bun run a11y:check` (report in `test-results/a11y-report.json`) |
 | Native dev window | `bun run tauri dev` | not available (no display in the container) |
 | Native build | `bun run tauri build` | `./scripts/docker.ps1 bun run tauri build` (Linux bundles) |
 | Show version | `bun run version:show` | `./scripts/docker.ps1 bun run version:show` |
@@ -171,7 +178,8 @@ src/
   layouts/              DesktopLayout, MobileLayout
   pages/                section pages and settings
   router/               routes generated from the navigation config
-  services/             storage adapter (SQLite/localStorage), typed Rust commands, plugin wrappers
+  services/             storage adapter (SQLite/localStorage), typed Rust commands, plugin wrappers,
+                        global error handling
   stores/               Pinia stores (appearance, settings, session, notifications, ui)
   styles/               Tailwind 4 entry, design tokens, accent palettes
 src-tauri/
@@ -181,7 +189,8 @@ src-tauri/
   capabilities/         default.json (all platforms), desktop.json (desktop only), mobile.json (Android/iOS)
   gen/android/          Android Gradle project (from `tauri android init`, committed)
 scripts/                version.ts, release-check.ts, release-manifest.ts, collect-bundles.ts,
-                        smoke-native.ts, docker.ps1; lib/ holds the tested naming/version rules
+                        smoke-native.ts, a11y-check.ts (+ a11y-allowlist.json), docker.ps1;
+                        lib/ holds the tested naming/version rules and the WebDriver harness
 .github/workflows/      ci.yml (checks on every PR), release.yml (tag → draft release)
 docker/                 toolchain image, Android toolchain + emulator image
 doc/                    architecture diagram, technical log, stack inventory, releases
@@ -279,6 +288,16 @@ signed.
   `adb uninstall dev.uitemplate.tauri.debug` first.
 - **TypeScript 7 appears after `bun update`:** keep `typescript` on `~6.0`. vue-tsc and
   typescript-eslint do not support the TS 7 native compiler.
+- **"Something went wrong" toasts:** the full error and stack are in the log. In the app, open
+  Settings → Developer → log viewer; in a browser, open the developer console.
+- **"This section failed to load":** the page threw while rendering. The rest of the app keeps
+  working; "Try again" remounts the page. Check the log for the cause.
+- **The app reloaded by itself once:** a lazily loaded file was missing, usually stale files after
+  an update. It reloads at most once per version; if the problem persists, the page shows an
+  error instead.
+- **`a11y:check` fails after a design change:** read the rule and element in the output (full
+  details in `test-results/a11y-report.json`). For accent or theme colours, the unit test
+  "colour tokens meet WCAG AA" shows which pair fails.
 
 ## Contributing
 

@@ -1,16 +1,16 @@
 # Architecture
 
-Generated from the repository structure at commit `ab2b2a9` plus the uncommitted Phase 5
+Generated from the repository structure at commit `c088fc3` plus the uncommitted Phase 6
 working tree. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
   subgraph Frontend["Vue 3 frontend (src/) — runs in the system WebView"]
-    main["main.ts<br/>await initStorage() → Pinia + Router → mount"]
-    app["App.vue<br/>adaptive layout switch, Toaster, CommandPalette, ConfirmDialog"]
+    main["main.ts<br/>await initStorage() → error handlers → Pinia + Router → mount<br/>startup failure → lib/startupError fallback screen"]
+    app["App.vue<br/>adaptive layout switch (async, with load-error fallback),<br/>Toaster, CommandPalette, ConfirmDialog"]
     subgraph Layouts["layouts/"]
-      desktop["DesktopLayout<br/>SidebarProvider + AppSidebar + AppTopbar"]
-      mobile["MobileLayout<br/>MobileTopBar + MobileDrawer + MobileBottomNav"]
+      desktop["DesktopLayout<br/>SkipLink + SidebarProvider + AppSidebar + AppTopbar<br/>ErrorBoundary around the routed page"]
+      mobile["MobileLayout<br/>SkipLink + MobileTopBar + MobileDrawer + MobileBottomNav<br/>ErrorBoundary around the routed page"]
     end
     chrome["components/layout/<br/>sidebar · topbar · breadcrumbs · theme · notifications<br/>UserMenu (session-aware) · CommandPalette · Mobile*"]
     shared["components/ shared · forms · charts · dashboard · editors · showcase<br/>native (playground cards) · files (DeviceFileBrowser)"]
@@ -26,6 +26,7 @@ flowchart TB
       storage["storage.ts<br/>appStorage: in-memory cache, ordered write-back,<br/>one-time localStorage import, resetDemoData"]
       dbsvc["db.ts<br/>typed invoke() wrappers for Rust commands"]
       native["native.ts<br/>dialog · fs · clipboard · notification · os · window<br/>global-shortcut · log wrappers + platform gating"]
+      errors["errors.ts<br/>global error handlers → log + toast<br/>chunk-load reload once per version"]
     end
   end
 
@@ -46,7 +47,8 @@ flowchart TB
   fsys[("File system<br/>$APPDATA/sandbox + user-picked paths")]
   osm(["OpenStreetMap tile server"])
 
-  main --> storage
+  main --> storage & errors
+  errors --> native
   main --> app --> desktop & mobile
   desktop & mobile --> chrome --> ui
   desktop & mobile --> pages --> shared --> ui
@@ -70,13 +72,16 @@ flowchart TB
   subgraph Tooling["Tooling"]
     bun["Bun 1.4.5<br/>install · scripts · vite · vitest · eslint · vue-tsc · tauri CLI"]
     docker["Docker toolchain image<br/>+ Xvfb, D-Bus, WebKitWebDriver, tauri-driver"]
+    wdlib["scripts/lib/tauri-webdriver.ts<br/>Xvfb + tauri-driver session harness"]
     smoke["scripts/smoke-native.ts<br/>two launches via WebDriver, restart persistence"]
+    a11y["scripts/a11y-check.ts<br/>axe-core in the real webview: every route,<br/>1440/375 px, light/dark → test-results/a11y-report.json"]
     version["VERSION → package.json, tauri.conf.json, Cargo.toml, Cargo.lock, CHANGELOG<br/>scripts/version.ts (bump) · scripts/release-check.ts (tag, changelog, versionCode)"]
     androidimg["Android toolchain image<br/>JDK 25 LTS · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
     collect["scripts/collect-bundles.ts<br/>bundles → dist-artifacts/Tauri_Vue_UI_Template_&lt;ver&gt;_&lt;arch&gt;.*"]
     manifest["scripts/release-manifest.ts<br/>name gate · SHA256SUMS.txt · release-manifest.json"]
   end
-  docker --> bun --> smoke
+  docker --> bun --> smoke & a11y
+  smoke & a11y --> wdlib
   docker --> androidimg -- "tauri android build" --> android
   Backend -- "bundle/ outputs" --> collect
   android -- "APK / AAB" --> collect
@@ -94,7 +99,7 @@ flowchart TB
   secrets -. "signing env" .-> rel
   bun --> Frontend
   bun -- "tauri build: beforeBuildCommand = bun run build" --> Backend
-  smoke -. "drives" .-> Backend
+  wdlib -. "drives" .-> Backend
 ```
 
 ## Responsibilities
@@ -150,3 +155,19 @@ flowchart TB
     `release-manifest.ts` and the release workflow all apply it, so no file without the product,
     version and a real architecture in its name can be published.
   - The release workflow only creates a draft release; publishing is a manual step.
+- **Error handling.**
+  - `services/errors.ts` installs `app.config.errorHandler`, `router.onError` and window
+    `unhandledrejection` / `error` / `vite:preloadError` listeners. Every error is written to the
+    log (native log file in the app, console in a browser) and shown as a toast; identical toasts
+    within 2 s are merged.
+  - Errors before mount render `lib/startupError.ts`, a dependency-free fallback screen with a
+    Reload button.
+  - `ErrorBoundary` wraps the routed page in both layouts. Setup and render failures replace the
+    page with `LoadErrorState` ("Try again", "Back to dashboard"); event-handler and watcher
+    errors leave the page and go to the global handler. The card clears on navigation.
+  - A failed lazy chunk (stale files after an update) triggers one reload per app version,
+    tracked in `sessionStorage`, so it can never loop.
+- **Accessibility checks.** `scripts/a11y-check.ts` reuses the WebDriver harness of the smoke
+  test, injects axe-core into the real WebKitGTK webview and scans every route from
+  `config/navigation.ts` at desktop and mobile widths in both themes. Serious and critical
+  findings fail; third-party exceptions live in `scripts/a11y-allowlist.json` with reasons.

@@ -98,6 +98,7 @@ unless stated otherwise.
 | vitest | 5.1.2 | Unit tests |
 | @vue/test-utils | 2.6.0 | |
 | happy-dom | 21.0.4 | Test DOM. Note: DOMPurify drops `<h1>` under happy-dom; real browsers keep it |
+| axe-core | 4.14.1 (exact) | Accessibility rules injected into the real webview by `bun run a11y:check` |
 | @types/leaflet, @types/markdown-it, @types/topojson-client, @types/sortablejs, @types/geojson | 1.9.23, 14.2.0, 3.1.5, 1.15.9, 7946.0.16 | Type definitions |
 
 
