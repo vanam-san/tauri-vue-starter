@@ -218,13 +218,13 @@ function promiseToast() {
       <div class="w-full max-w-md space-y-3">
         <Command class="rounded-lg border shadow-sm">
           <CommandInput placeholder="Type a command or search…" />
-          <CommandList>
+          <CommandList aria-label="Commands">
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Suggestions">
               <CommandItem value="calendar" @select="toast('Calendar')">Calendar</CommandItem>
               <CommandItem value="search emoji" @select="toast('Search emoji')">Search emoji</CommandItem>
             </CommandGroup>
-            <CommandSeparator />
+            <CommandSeparator decorative />
             <CommandGroup heading="Settings">
               <CommandItem value="profile" @select="toast('Profile')"><UserIcon /> Profile <CommandShortcut>⌘P</CommandShortcut></CommandItem>
               <CommandItem value="mail" @select="toast('Mail')"><MailIcon /> Mail <CommandShortcut>⌘B</CommandShortcut></CommandItem>

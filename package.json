@@ -28,6 +28,7 @@
     "version:changelog": "bun scripts/version.ts changelog",
     "release:check": "bun scripts/release-check.ts",
     "smoke:native": "bun scripts/smoke-native.ts",
+    "a11y:check": "bun scripts/a11y-check.ts",
     "bundles:collect": "bun scripts/collect-bundles.ts",
     "release:manifest": "bun scripts/release-manifest.ts"
   },
@@ -97,6 +98,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
+    "axe-core": "4.14.1",
     "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.15.0",

@@ -41,6 +41,6 @@ onMounted(() => {
       <Button size="sm" type="button" variant="outline" :disabled="busy" aria-label="Refresh log" @click="refresh"><RefreshCwIcon /></Button>
     </form>
     <p v-if="tail?.path" class="text-muted-foreground truncate text-xs">{{ tail.path }}</p>
-    <pre class="bg-muted max-h-64 overflow-auto rounded-md p-2 font-mono text-[11px] leading-4 whitespace-pre-wrap" aria-label="Recent log lines">{{ tail?.lines.length ? tail.lines.join('\n') : 'No log lines yet.' }}</pre>
+    <pre tabindex="0" role="region" class="bg-muted max-h-64 overflow-auto rounded-md p-2 font-mono text-[11px] leading-4 whitespace-pre-wrap focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]" aria-label="Recent log lines">{{ tail?.lines.length ? tail.lines.join('\n') : 'No log lines yet.' }}</pre>
   </NativeCard>
 </template>

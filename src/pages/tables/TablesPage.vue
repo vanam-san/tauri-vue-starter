@@ -323,7 +323,7 @@ const headerLabel = (id: string) => String(table.getColumn(id)?.columnDef.header
                     <form v-if="editing?.id === row.id && editing.field === 'seats'" @submit.prevent="commitEdit">
                       <Input v-model="editing.value" class="h-8 w-20" inputmode="numeric" aria-label="Seats" autofocus @blur="commitEdit" @keydown.esc="editing = null" />
                     </form>
-                    <button v-else type="button" class="hover:bg-muted rounded px-1.5 tabular-nums" :aria-label="`Edit seats (${row.original.seats})`" @click="startEdit(row.original, 'seats')">{{ row.original.seats }}</button>
+                    <button v-else type="button" class="hover:bg-muted rounded px-1.5 tabular-nums" :aria-label="`${row.original.seats} seats, edit`" @click="startEdit(row.original, 'seats')">{{ row.original.seats }}</button>
                   </template>
                   <span v-else-if="cell.column.id === 'mrr'" class="tabular-nums">{{ formatCurrency(row.original.mrr) }}</span>
                   <span v-else-if="cell.column.id === 'joined'" class="tabular-nums">{{ formatDate(row.original.joined) }}</span>

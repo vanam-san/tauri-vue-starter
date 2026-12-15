@@ -145,7 +145,7 @@ const initials = computed(() => (session.session.user?.name ?? '?').split(/\s+/)
             <Field v-if="['login', 'register', 'reset-password'].includes(mode)" :data-invalid="!!err('password') || undefined">
               <div class="flex items-center justify-between">
                 <FieldLabel for="a-pw">{{ mode === 'reset-password' ? 'New password' : 'Password' }}</FieldLabel>
-                <RouterLink v-if="mode === 'login'" to="/auth/forgot-password" class="text-primary text-sm hover:underline">Forgot?</RouterLink>
+                <RouterLink v-if="mode === 'login'" to="/auth/forgot-password" class="text-primary text-sm underline underline-offset-4">Forgot?</RouterLink>
               </div>
               <PasswordInput id="a-pw" v-model="fields.password[0].value" v-bind="fields.password[1].value" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" />
               <FieldError v-if="err('password')">{{ err('password') }}</FieldError>
@@ -174,8 +174,8 @@ const initials = computed(() => (session.session.user?.name ?? '?').split(/\s+/)
           </CardContent>
           <CardFooter class="flex-col gap-3 pt-6">
             <Button type="submit" class="w-full" :disabled="isSubmitting"><Spinner v-if="isSubmitting" /> {{ meta.submit }}</Button>
-            <p v-if="mode === 'login'" class="text-muted-foreground text-sm">No account? <RouterLink to="/auth/register" class="text-primary hover:underline">Create one</RouterLink></p>
-            <p v-else-if="mode === 'register' || mode === 'forgot-password'" class="text-muted-foreground text-sm">Already registered? <RouterLink to="/auth/login" class="text-primary hover:underline">Sign in</RouterLink></p>
+            <p v-if="mode === 'login'" class="text-muted-foreground text-sm">No account? <RouterLink to="/auth/register" class="text-primary underline underline-offset-4">Create one</RouterLink></p>
+            <p v-else-if="mode === 'register' || mode === 'forgot-password'" class="text-muted-foreground text-sm">Already registered? <RouterLink to="/auth/login" class="text-primary underline underline-offset-4">Sign in</RouterLink></p>
             <Button v-else-if="mode === 'profile'" type="button" variant="outline" class="w-full" @click="session.signOut(); router.push('/auth/login')">Sign out</Button>
           </CardFooter>
         </form>

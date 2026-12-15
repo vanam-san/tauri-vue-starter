@@ -102,55 +102,65 @@ async function resetDemo() {
           </h2>
           <Button variant="ghost" size="icon-sm" :aria-label="`Add task to ${column.title}`" @click="edit({}, column.id)"><PlusIcon /></Button>
         </header>
-        <VueDraggable
-          v-model="column.tasks"
-          group="kanban"
-          :animation="150"
-          handle=".drag-handle"
-          ghost-class="opacity-40"
-          class="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-3"
-          role="list"
-        >
-          <article
-            v-for="task in column.tasks"
-            :key="task.id"
-            role="listitem"
-            class="bg-card group rounded-lg border p-3 shadow-xs"
+        <div class="relative flex flex-1 flex-col">
+          <!-- Empty state sits behind the list so it never becomes a draggable item. -->
+          <p
+            v-if="!column.tasks.length"
+            class="text-muted-foreground pointer-events-none absolute inset-x-2 top-0 grid h-24 place-items-center rounded-lg border border-dashed px-3 text-center text-xs"
+            data-testid="kanban-empty-column"
           >
-            <div class="flex items-start gap-1.5">
-              <button type="button" class="drag-handle text-muted-foreground -ml-1 cursor-grab touch-none rounded p-0.5 active:cursor-grabbing" :aria-label="`Drag ${task.title}`">
-                <GripVerticalIcon class="size-4" />
-              </button>
-              <p class="min-w-0 flex-1 text-sm leading-snug font-medium">{{ task.title }}</p>
-              <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon-xs" :aria-label="`Actions for ${task.title}`"><EllipsisIcon /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem @select="edit(task, column.id)"><PencilIcon /> Edit</DropdownMenuItem>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger><ArrowRightLeftIcon /> Move to</DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuItem v-for="c in board.filter((x) => x.id !== column.id)" :key="c.id" @select="moveTo(task, c.id)">{{ c.title }}</DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" @select="remove(task)"><Trash2Icon /> Delete</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <p v-if="task.description" class="text-muted-foreground mt-1 line-clamp-2 pl-5 text-xs">{{ task.description }}</p>
-            <div class="mt-2.5 flex items-center gap-2 pl-5">
-              <Badge variant="outline" class="border-transparent capitalize" :class="PRIORITY_STYLE[task.priority]">{{ task.priority }}</Badge>
-              <span v-if="task.due" class="flex items-center gap-1 text-xs" :class="task.due < today && column.id !== 'done' ? 'text-destructive' : 'text-muted-foreground'">
-                <CalendarIcon class="size-3" />{{ formatDate(`${task.due}T00:00:00`, { month: 'short', day: 'numeric' }) }}
-              </span>
-              <Avatar v-if="task.assignee" class="ml-auto size-6" :title="task.assignee">
-                <AvatarFallback class="text-[10px]">{{ initials(task.assignee) }}</AvatarFallback>
-              </Avatar>
-            </div>
-          </article>
-        </VueDraggable>
+            No tasks. Drop a card here or press + to add one.
+          </p>
+          <VueDraggable
+            v-model="column.tasks"
+            group="kanban"
+            :animation="150"
+            handle=".drag-handle"
+            ghost-class="opacity-40"
+            class="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-3"
+            role="list"
+          >
+            <article
+              v-for="task in column.tasks"
+              :key="task.id"
+              role="listitem"
+              class="bg-card group rounded-lg border p-3 shadow-xs"
+            >
+              <div class="flex items-start gap-1.5">
+                <button type="button" class="drag-handle text-muted-foreground -ml-1 cursor-grab touch-none rounded p-0.5 active:cursor-grabbing" :aria-label="`Drag ${task.title}`">
+                  <GripVerticalIcon class="size-4" />
+                </button>
+                <p class="min-w-0 flex-1 text-sm leading-snug font-medium">{{ task.title }}</p>
+                <DropdownMenu>
+                  <DropdownMenuTrigger as-child>
+                    <Button variant="ghost" size="icon-xs" :aria-label="`Actions for ${task.title}`"><EllipsisIcon /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem @select="edit(task, column.id)"><PencilIcon /> Edit</DropdownMenuItem>
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger><ArrowRightLeftIcon /> Move to</DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent>
+                        <DropdownMenuItem v-for="c in board.filter((x) => x.id !== column.id)" :key="c.id" @select="moveTo(task, c.id)">{{ c.title }}</DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" @select="remove(task)"><Trash2Icon /> Delete</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <p v-if="task.description" class="text-muted-foreground mt-1 line-clamp-2 pl-5 text-xs">{{ task.description }}</p>
+              <div class="mt-2.5 flex items-center gap-2 pl-5">
+                <Badge variant="outline" class="border-transparent capitalize" :class="PRIORITY_STYLE[task.priority]">{{ task.priority }}</Badge>
+                <span v-if="task.due" class="flex items-center gap-1 text-xs" :class="task.due < today && column.id !== 'done' ? 'text-destructive' : 'text-muted-foreground'">
+                  <CalendarIcon class="size-3" />{{ formatDate(`${task.due}T00:00:00`, { month: 'short', day: 'numeric' }) }}
+                </span>
+                <Avatar v-if="task.assignee" class="ml-auto size-6" :title="task.assignee">
+                  <AvatarFallback class="text-[10px]">{{ initials(task.assignee) }}</AvatarFallback>
+                </Avatar>
+              </div>
+            </article>
+          </VueDraggable>
+        </div>
       </section>
     </div>
 

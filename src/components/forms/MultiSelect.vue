@@ -45,7 +45,7 @@ function toggle(value: string) {
     <PopoverContent class="w-(--reka-popover-trigger-width) p-0" align="start">
       <Command>
         <CommandInput placeholder="Search…" />
-        <CommandList>
+        <CommandList aria-label="Options">
           <CommandEmpty>No options found.</CommandEmpty>
           <CommandGroup>
             <CommandItem v-for="o in options" :key="o.value" :value="o.label" @select="toggle(o.value)">

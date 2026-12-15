@@ -153,7 +153,7 @@ function attach(files: FileList | null) {
           </ul>
           <div class="flex items-end gap-2">
             <Button type="button" variant="ghost" size="icon" aria-label="Attach files" @click="fileInput?.click()"><PaperclipIcon /></Button>
-            <input ref="fileInput" type="file" multiple class="sr-only" tabindex="-1" @change="attach(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
+            <input ref="fileInput" type="file" multiple class="hidden" aria-label="Attach files" @change="attach(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
             <Textarea v-model="draft" rows="1" class="max-h-32 min-h-9 resize-none" placeholder="Write a message…" aria-label="Message" @keydown="onKeydown" />
             <Button type="submit" size="icon" aria-label="Send" :disabled="!draft.trim() && !attachments.length"><SendIcon /></Button>
           </div>

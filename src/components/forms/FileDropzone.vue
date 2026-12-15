@@ -61,8 +61,9 @@ function onDrop(e: DragEvent) {
       <UploadCloudIcon class="text-muted-foreground size-8" />
       <p class="text-sm font-medium">Drop files here or <span class="text-primary">browse</span></p>
       <p class="text-muted-foreground text-xs">{{ accept ?? 'Any file type' }} · up to {{ maxSizeMb }} MB each</p>
-      <input ref="input" type="file" class="sr-only" tabindex="-1" :accept="accept" :multiple="multiple" @change="add(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
     </div>
+    <!-- Kept outside the drop zone (no nested controls) and out of the accessibility tree: the zone is the control. -->
+    <input ref="input" type="file" class="hidden" aria-label="Choose files" :accept="accept" :multiple="multiple" @change="add(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
     <ul v-if="model.length" class="divide-y rounded-lg border">
       <li v-for="(file, i) in model" :key="`${file.name}-${i}`" class="flex items-center gap-3 px-3 py-2 text-sm">
         <FileIcon class="text-muted-foreground size-4 shrink-0" />
