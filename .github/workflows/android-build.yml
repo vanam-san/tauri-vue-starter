@@ -3,7 +3,9 @@
 # - CI calls it with `debug: true`: an installable debug APK (app ID suffix `.debug`),
 #   uploaded as a short-lived workflow artifact.
 # - Release calls it with `debug: false`: the release APK and AAB, signed when the
-#   ANDROID_KEYSTORE_* secrets exist and otherwise named `…_unsigned`.
+#   ANDROID_KEYSTORE_* secrets exist and otherwise named `…_unsigned`. With
+#   `require-signing: true` (real releases) a missing keystore fails the build instead:
+#   Android cannot install an unsigned APK.
 #
 # Gradle's downloads are cached (gradle/actions/setup-gradle, GitHub cache only); runs on
 # the default branch save the cache and all others only read it. Gradle also retries
@@ -25,6 +27,10 @@ on:
       retention-days:
         type: number
         default: 14
+      require-signing:
+        description: Fail the release build when the ANDROID_KEYSTORE_* secrets are missing.
+        type: boolean
+        default: false
     secrets:
       ANDROID_KEYSTORE_BASE64:
         required: false
@@ -61,6 +67,13 @@ jobs:
       HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       HAS_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
     steps:
+      - name: Require a release keystore
+        if: ${{ !inputs.debug && inputs.require-signing && env.HAS_ANDROID_KEYSTORE != 'true' }}
+        # Checked first so a release without signing secrets fails in seconds, not after
+        # the build. Android refuses to install an unsigned APK.
+        run: |
+          echo "::error::No ANDROID_KEYSTORE_BASE64 secret. A release APK must be signed; add the Android secrets (doc/development.md, Releases)."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -173,6 +186,16 @@ jobs:
             echo "$apk: $badging"
             grep -q "versionCode='$expected_code'" <<< "$badging" || { echo "::error::$apk versionCode is not $expected_code"; exit 1; }
             grep -q "versionName='$expected_name'" <<< "$badging" || { echo "::error::$apk versionName is not $expected_name"; exit 1; }
+          done
+
+      - name: Verify APK signatures
+        # A wrong keystore, alias or password must fail here rather than ship an APK that
+        # will not install. Files marked `_unsigned` have no signature to check.
+        run: |
+          apksigner="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner"
+          for apk in dist-artifacts/*.apk; do
+            case "$apk" in *_unsigned*) echo "$apk: unsigned, skipped"; continue ;; esac
+            "$apksigner" verify --verbose "$apk" || { echo "::error::$apk signature does not verify"; exit 1; }
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

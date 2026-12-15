@@ -52,7 +52,8 @@ release builds.
     It needs `/dev/kvm`, which Docker Desktop with WSL 2 provides.
   - On a native host, install the same JDK/SDK/NDK and set `JAVA_HOME`, `ANDROID_HOME` and
     `NDK_HOME`.
-- **Signing:** release builds are unsigned unless signing values are provided. Do not commit
+- **Signing:** local release builds are unsigned unless signing values are provided (the
+  release workflow requires them). Do not commit
   the keystore or its properties; both are git-ignored. Provide the values in either of these
   ways:
   - Create `src-tauri/gen/android/keystore.properties` with `storeFile`, `storePassword`,
@@ -207,7 +208,9 @@ commit SHA.
      a release for the tag already exists.
   2. Builds Windows x64 (NSIS, MSI), macOS aarch64 and x64 (DMG), Linux amd64 (AppImage, deb,
      rpm, on Ubuntu 22.04) and Android arm64 (APK, AAB, through `android-build.yml`). The
-     APK's own versionName and versionCode are checked with `aapt2`.
+     APK's own versionName and versionCode are checked with `aapt2`, and its signature with
+     `apksigner verify`. A release without the Android signing secrets fails at the start of
+     the Android job, because an unsigned APK cannot be installed.
   3. Collects the files under versioned names, applies the name gate and requires every
      platform. One failed target fails the whole release.
   4. Writes `SHA256SUMS.txt` and `release-manifest.json` from the real files.
@@ -215,12 +218,14 @@ commit SHA.
      publishes it on GitHub.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
+  Without the Android signing secrets it still builds, with the APK and AAB marked `_unsigned`.
   You can start it on a branch to test workflow changes before merging
   (`gh workflow run release.yml --ref <branch>`). Run one before merging a release PR that
   changes the build; a release run reads the Gradle cache that `master` saved.
 
-**Signing secrets** (repository → Settings → Secrets and variables → Actions). All are optional.
-Without them the packages are built unsigned and named `…_unsigned`. Linux packages are never
+**Signing secrets** (repository → Settings → Secrets and variables → Actions). The Android
+release secrets are required for a release; the others are optional. Without them the packages
+are built unsigned and named `…_unsigned` (Android only in a dry run). Linux packages are never
 signed.
 
 | Platform | Secrets |
@@ -230,8 +235,7 @@ signed.
 | Android | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` |
 | Android CI debug APK | `ANDROID_DEBUG_KEYSTORE_BASE64` (keeps one debug key, so CI APKs update in place) |
 
-An unsigned Android APK cannot be installed, so add the Android secrets before publishing a
-release. To create a release keystore and store it (keep the `.jks` file and passwords somewhere
+An unsigned Android APK cannot be installed, so a release fails without the Android secrets. To create a release keystore and store it (keep the `.jks` file and passwords somewhere
 safe and out of the repository; losing them means you can no longer update the app):
 
 ```bash

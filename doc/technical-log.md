@@ -346,19 +346,16 @@ Committed in `6ea1ea5`.
   `81f54ae`, rebased; CI on master passed. Tagged `v1.0.0`, which started release run
   49551905765.)
 
-## Uncommitted working-tree changes (release tag with the release PR)
+## ae109b1dd623fc49f00e422624cc8c817e6dbfb5 — feat(release): tag releases with their PR and pick the bump from commit types
 
-Not yet committed (branch `feat/release-auto-tag`, from `master` `f23f933`); reconcile with
-commit IDs on the next refresh.
-
+- **Date:** 2026-12-15 19:18:33 +0530
+- **Scope:** 17 files changed (+611 / −53): 1 added (`A`), 16 modified (`M`).
 - **Changed paths:** `A` `.github/workflows/release-tag.yml`; `M` `.github/workflows/release.yml`,
   `.github/workflows/ci.yml`, `.github/PULL_REQUEST_TEMPLATE.md`; `M` `scripts/version.ts`,
   `scripts/release-check.ts`, `scripts/lib/versioning.ts`, `scripts/lib/version-sources.ts`,
   `package.json`; `M` `src/__tests__/phase5.test.ts`; `M` `AGENTS.md`, `CONTRIBUTING.md`,
   `CHANGELOG.md`, `doc/development.md`, `doc/architecture.md`, `doc/tech-stack.md`,
-  `doc/technical-log.md`, `doc/releases.md`.
-- **Release record:** `doc/releases.md` records v1.0.0 (published 2026-12-15 from release run
-  49551905765 without the macOS aarch64 build, whose job never got a runner).
+  `doc/technical-log.md`.
 - **Description:** The owner asked that release tags go out with the release PR and that bumps
   follow Semantic Versioning by commit type. `versioning.ts` maps Conventional Commits to a bump
   (`type!:` or a `BREAKING CHANGE:` footer → major, `feat` → minor, `fix`/`perf` → patch, others
@@ -374,3 +371,26 @@ commit IDs on the next refresh.
   cover the commit mapping, the bump gate, `version:auto` and `release:check` on scratch git
   repositories, and the workflow wiring; 227 tests pass. The workflows themselves have not run
   yet; the next release PR is their first real run.
+
+## c498792579e01c4d8777c9942fa481c19dd7ebd2 — docs(releases): record the v1.0.0 release
+
+- **Date:** 2026-12-15 19:23:33 +0530
+- **Changed paths:** `M` `doc/releases.md`, `doc/technical-log.md` (+26 / −9).
+- **Description:** Records v1.0.0 in `doc/releases.md`: published 2026-12-15 from release run
+  49551905765 without the macOS aarch64 build, whose job never got a runner.
+
+## Uncommitted working-tree changes (require a signed Android APK for a release)
+
+Not yet committed (branch `fix/android-release-signing`, from `c498792`); reconcile with commit IDs on
+the next refresh.
+
+- **Changed paths:** `M` `.github/workflows/android-build.yml`, `.github/workflows/release.yml`;
+  `M` `src/__tests__/phase5.test.ts`; `M` `doc/development.md`, `doc/architecture.md`,
+  `doc/technical-log.md`.
+- **Description:** The v1.0.0 APK was published unsigned (no Android keystore secrets were set),
+  and Android refuses to install an unsigned APK. `android-build.yml` gains a `require-signing`
+  input: when it is set and `ANDROID_KEYSTORE_BASE64` is missing, the first step fails the
+  release build. A new step runs `apksigner verify` on every APK not marked `_unsigned`, so a
+  wrong keystore or password fails the build. `release.yml` sets `require-signing` for real
+  releases (a `tag` input or a tag push); manual dry runs can still build unsigned. Two new tests
+  cover the wiring; 229 tests pass. The new workflow steps have not run on GitHub yet.

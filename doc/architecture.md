@@ -93,7 +93,7 @@ flowchart TB
     rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → draft release"]
     androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
     gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
-    secrets[("Repository secrets<br/>optional Windows / Apple / Android signing<br/>optional Android debug keystore")]
+    secrets[("Repository secrets<br/>optional Windows / Apple signing<br/>Android release keystore (required for a release)<br/>optional Android debug keystore")]
   end
   ci -. "runs" .-> bun
   ci -- "debug: true → debug APK artifact" --> androidwf
