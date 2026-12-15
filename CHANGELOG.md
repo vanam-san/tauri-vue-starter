@@ -159,6 +159,9 @@ All notable changes are documented here. The format follows
 
 - README shortened to an overview, a screenshot gallery (`docs/screenshots/`), a feature
   summary and a quick start. Detailed reference sections moved to `doc/development.md`.
+- README screenshots split into Desktop and Android sections with captions. The Android section
+  shows three emulator screenshots (dashboard, navigation drawer, UI Components);
+  `android.png` was renamed to `android-dashboard.png`.
 - Renamed the project from "Tauri Vue UI Lab" to "Tauri Vue UI Template": product name, crate
   and package names, app identifier `dev.uitemplate.tauri`, storage keys (`uitemplate:`) and the
   Docker image. Collected release files are named `Tauri_Vue_UI_Template_<version>_<arch>…`.

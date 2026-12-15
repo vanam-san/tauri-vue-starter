@@ -264,11 +264,9 @@ Committed in `6ea1ea5`.
   Desktop screenshots come from the browser preview (headless Edge); the Android screenshot
   comes from the emulator run. (Merged as PR #5; replaces the earlier "uncommitted" entry.)
 
-## Uncommitted working-tree changes (release workflow: Android pipe failures)
+## 44dd16741e8fab3ad9869f70204234612d197b30 — fix(ci): stop pipe errors failing the Android release job
 
-Not yet committed (branch `fix/release-android-sdk`, from `master` `9de624b`); reconcile with
-commit IDs on the next refresh.
-
+- **Date:** 2026-12-15 07:20:06 +0530
 - **Changed paths:** `M` `.github/workflows/release.yml`; `M` `src/__tests__/phase5.test.ts`;
   `M` `CHANGELOG.md`, `doc/technical-log.md`.
 - **Description:** The first release dry run (run 49439819901) failed the Android job: under
@@ -276,4 +274,17 @@ commit IDs on the next refresh.
   pipe. The licence step now ignores only `yes`'s exit status. The APK version check had the
   same flaw (`aapt2 dump badging | head -n 1` failed 10 of 10 times in the Android image); it
   now uses `sed -n 1p`, and the `grep -q` checks read a here-string instead of a pipe. A test
-  rejects `| head`, `| grep -q` and unguarded `yes |` in workflows.
+  rejects `| head`, `| grep -q` and unguarded `yes |` in workflows. (Replaces the earlier
+  "uncommitted" entry.)
+
+## Uncommitted working-tree changes (README screenshots)
+
+Not yet committed (from `master` `44dd167`); reconcile with commit IDs on the next refresh.
+
+- **Changed paths:** `M` `README.md`; `R` `docs/screenshots/android.png` →
+  `docs/screenshots/android-dashboard.png`; `A` `docs/screenshots/android-drawer.png`,
+  `docs/screenshots/android-components.png`; `M` `CHANGELOG.md`, `doc/technical-log.md`.
+- **Description:** Splits the README screenshot gallery into Desktop and Android sections with
+  captions. Desktop shows the dashboard (light and dark), charts and calendar in pairs and the
+  Kanban board on its own row. Android shows three emulator screenshots (dashboard, navigation
+  drawer, UI Components) side by side, all from the same 3-button-navigation emulator run.

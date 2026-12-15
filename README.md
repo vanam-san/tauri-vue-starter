@@ -8,21 +8,43 @@ built with **Tauri 2, Rust, Vue 3, TypeScript, Vite, Tailwind CSS 4 and shadcn-v
 > release pipeline, quality pass). Windows and macOS packages are built only by the release
 > workflow, which has not run yet.
 
+## Screenshots
+
+### Desktop
+
+The desktop screenshots come from the browser preview, which shows the same UI as the native app.
+
 <p align="center">
   <img src="docs/screenshots/dashboard-light.png" alt="Dashboard in light mode with metric cards, a revenue chart and traffic sources" width="49%">
   <img src="docs/screenshots/dashboard-dark.png" alt="The same dashboard in dark mode" width="49%">
+  <br>
+  <em>Dashboard in light and dark mode</em>
 </p>
+
 <p align="center">
   <img src="docs/screenshots/charts.png" alt="Candlestick chart with moving averages, a zoom slider and a controls panel" width="49%">
   <img src="docs/screenshots/calendar.png" alt="Month view of the calendar with colour-coded event categories" width="49%">
-</p>
-<p align="center">
-  <img src="docs/screenshots/kanban.png" alt="Kanban board with Backlog, To do, In progress and Done columns" width="66%">
-  <img src="docs/screenshots/android.png" alt="Dashboard in the Android app with the bottom navigation bar" width="18%">
+  <br>
+  <em>Charts and Calendar</em>
 </p>
 
-Desktop screenshots come from the browser preview, which shows the same UI as the native app.
-The narrow one is the Android app running on the Android 17 emulator.
+<p align="center">
+  <img src="docs/screenshots/kanban.png" alt="Kanban board with Backlog, To do, In progress and Done columns" width="75%">
+  <br>
+  <em>Kanban board</em>
+</p>
+
+### Android
+
+The Android screenshots come from the Android app running on the Android 17 emulator.
+
+<p align="center">
+  <img src="docs/screenshots/android-dashboard.png" alt="Dashboard in the Android app with the top app bar and bottom navigation" width="30%">
+  <img src="docs/screenshots/android-drawer.png" alt="Navigation drawer open in the Android app, listing every section" width="30%">
+  <img src="docs/screenshots/android-components.png" alt="UI Components page in the Android app with the bottom navigation bar" width="30%">
+  <br>
+  <em>Dashboard, navigation drawer and UI Components</em>
+</p>
 
 ## Features
 
