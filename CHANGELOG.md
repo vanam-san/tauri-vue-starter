@@ -22,6 +22,12 @@ All notable changes are documented here. The format follows
 - `AGENTS.md`, `CONTRIBUTING.md`, the development guide and the PR template describe the bump
   rules and the tag-with-PR release flow.
 
+### Fixed
+
+- Android release APKs are signed and installable: a release fails when the Android keystore
+  secrets are missing instead of publishing an unsigned APK that Android refuses to install, and
+  every signed APK is checked with `apksigner verify`. Manual dry runs may still build unsigned.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
