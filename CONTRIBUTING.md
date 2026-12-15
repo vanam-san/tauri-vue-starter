@@ -41,7 +41,10 @@ See the [development guide](doc/development.md#commands) for the full command ta
 3. Add or update tests for behaviour you change.
 4. Run every check below and make sure it passes.
 5. Update documentation: the README for user-facing changes, the `[Unreleased]` section of
-   [CHANGELOG.md](CHANGELOG.md), and the affected files in [`doc/`](doc/).
+   [CHANGELOG.md](CHANGELOG.md), and the affected files in [`doc/`](doc/). The changelog becomes
+   the GitHub release notes, so write it for people who use the app: one line per change, under
+   `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`. Leave out tests, CI,
+   documentation and agent files; the commits and `doc/technical-log.md` record those.
 6. Open a pull request using the template.
 
 ### Checks

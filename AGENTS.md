@@ -109,6 +109,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
   When the PR merges, `.github/workflows/release-tag.yml` re-runs the release gate, tags the merge
   commit `vX.Y.Z` and calls `release.yml`, which creates a **draft** release for the owner to
   publish. The tag therefore goes out with the PR; do not tag separately.
+- Release notes are built by `bun run release:notes`: the version's CHANGELOG groups, a Downloads
+  table from the release manifest and a link to the diff since the previous tag. Write
+  `CHANGELOG.md` entries for app users, one line each; tests, CI, docs and agent files stay out
+  of it (see CONTRIBUTING.md).
 - `bun run version:patch|minor|major` remain for a deliberately larger bump; `bun run
   release:check` still refuses one that is too small. Never silently overwrite, move or delete an
   existing release or tag.

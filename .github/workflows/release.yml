@@ -258,6 +258,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all tags, so the notes can link to the diff since the previous release
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -268,10 +270,6 @@ jobs:
           pattern: release-*-*
           path: dist-artifacts
           merge-multiple: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-notes
-          path: .
       - name: Name gate, checksums and manifest
         run: |
           args=(--release --require "nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
@@ -286,6 +284,15 @@ jobs:
             dist-artifacts/SHA256SUMS.txt
             dist-artifacts/release-manifest.json
           if-no-files-found: error
+      - name: Release notes
+        # What changed (CHANGELOG), a Downloads table from the manifest and a link to the
+        # diff since the previous release. A dry run only prints them.
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            bun run release:notes --tag "$RELEASE_TAG" --out release-notes.md
+          else
+            bun run release:notes || echo "::warning::Release notes could not be built; a real release would fail here."
+          fi
       - name: Create draft GitHub release
         if: needs.validate.outputs.publish == 'true'
         env:

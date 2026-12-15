@@ -379,13 +379,12 @@ Committed in `6ea1ea5`.
 - **Description:** Records v1.0.0 in `doc/releases.md`: published 2026-12-15 from release run
   49551905765 without the macOS aarch64 build, whose job never got a runner.
 
-## Uncommitted working-tree changes (require a signed Android APK for a release)
+## 9d0f442e42d3958668a428fc52de73db4391dbab — fix(release): require a signed Android APK for a release
 
-Not yet committed (branch `fix/android-release-signing`, from `c498792`); reconcile with commit IDs on
-the next refresh.
-
+- **Date:** 2026-12-15 20:15:43 +0530
+- **Scope:** 6 files changed (+90 / −17), all modified (`M`). Merged as PR #12.
 - **Changed paths:** `M` `.github/workflows/android-build.yml`, `.github/workflows/release.yml`;
-  `M` `src/__tests__/phase5.test.ts`; `M` `CHANGELOG.md`, `doc/development.md`, `doc/architecture.md`,
+  `M` `src/__tests__/phase5.test.ts`; `M` `doc/development.md`, `doc/architecture.md`,
   `doc/technical-log.md`.
 - **Description:** The v1.0.0 APK was published unsigned (no Android keystore secrets were set),
   and Android refuses to install an unsigned APK. `android-build.yml` gains a `require-signing`
@@ -393,4 +392,29 @@ the next refresh.
   release build. A new step runs `apksigner verify` on every APK not marked `_unsigned`, so a
   wrong keystore or password fails the build. `release.yml` sets `require-signing` for real
   releases (a `tag` input or a tag push); manual dry runs can still build unsigned. Two new tests
-  cover the wiring; 229 tests pass. The new workflow steps have not run on GitHub yet.
+  cover the wiring; 229 tests pass.
+
+## e28edc1c9070532c3c2f0df6ce2c37775b7f0d20 — docs(changelog): note the signed Android release fix
+
+- **Date:** 2026-12-15 20:16:05 +0530
+- **Changed paths:** `M` `CHANGELOG.md`, `doc/technical-log.md` (+7 / −1).
+- **Description:** Adds the signed Android release fix to the `[Unreleased]` Fixed notes.
+
+## Uncommitted working-tree changes (short release notes)
+
+Not yet committed (branch `feat/short-release-notes`, merged with `master` `e28edc1`); reconcile
+with commit IDs on the next refresh.
+
+- **Changed paths:** `A` `scripts/lib/release-notes.ts`, `scripts/release-notes.ts`; `M`
+  `.github/workflows/release.yml`, `package.json`; `M` `src/__tests__/phase5.test.ts`; `M`
+  `CHANGELOG.md`, `CONTRIBUTING.md`, `AGENTS.md`, `doc/development.md`, `doc/architecture.md`,
+  `doc/technical-log.md`.
+- **Description:** The v1.0.0 release page showed the whole changelog section. Release notes are
+  now built by `bun run release:notes` in the release's publish job, after the packages exist:
+  the version's Keep a Changelog groups, a Downloads table of the real files from
+  `release-manifest.json` with their signing status, and a link to the diff since the previous
+  release tag (the changelog at the tag for a first release). The publish job checks out the
+  full history for the tags; a dry run only prints the notes. CONTRIBUTING and AGENTS ask for
+  one-line, user-facing changelog entries, and the `[Unreleased]` entries were shortened to
+  match, including the signed Android fix from PR #12. Four new tests cover the grouping, the
+  table, the links and the workflow step.

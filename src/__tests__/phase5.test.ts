@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parseDesktopBundle, releaseBaseName, releaseFileName, type BundleName } from '../../scripts/lib/bundle-names'
 import { buildManifest, missingRequirements, parseReleaseFileName, sha256SumsText } from '../../scripts/lib/release-manifest'
+import { buildReleaseNotes, changeGroups, downloadsTable } from '../../scripts/lib/release-notes'
 import {
   androidVersionCode,
   bumpBetween,
@@ -707,5 +708,65 @@ describe('shared Android build', () => {
     expect(android).toContain('"$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner"')
     expect(android).toContain('"$apksigner" verify --verbose "$apk"')
     expect(android).toContain('*_unsigned*)')
+  })
+})
+
+describe('release notes', () => {
+  const file = (name: string) => parseReleaseFileName(name, BASE, '1.1.0')
+  const artifacts = [
+    file(`${BASE}_1.1.0_arm64-v8a.apk`),
+    file(`${BASE}_1.1.0_x64_unsigned-setup.exe`),
+    file(`${BASE}_1.1.0_amd64_unsigned.deb`),
+  ]
+  const section = [
+    '### Fixed',
+    '',
+    '- Android APKs install.',
+    '',
+    '### Internal',
+    '',
+    '- Refactored the release script.',
+    '',
+    '### Added',
+    '',
+    '- A new chart.',
+  ].join('\n')
+
+  it('keeps only the Keep a Changelog groups, in their usual order', () => {
+    expect(changeGroups(section)).toBe('### Added\n\n- A new chart.\n\n### Fixed\n\n- Android APKs install.')
+    expect(changeGroups('### Added\n\n')).toBe('')
+  })
+
+  it('lists downloads by platform with their signing status', () => {
+    const table = downloadsTable(artifacts)
+    const rows = table.split('\n').filter((l) => l.startsWith(`| `) && l.includes(BASE))
+    expect(rows).toEqual([
+      `| Windows x64 | Installer | \`${BASE}_1.1.0_x64_unsigned-setup.exe\` | No |`,
+      `| Linux amd64 | Debian/Ubuntu package | \`${BASE}_1.1.0_amd64_unsigned.deb\` | No |`,
+      `| Android arm64-v8a | APK (install on a phone) | \`${BASE}_1.1.0_arm64-v8a.apk\` | Yes |`,
+    ])
+    expect(table).toContain('SHA256SUMS.txt')
+    expect(table).toContain('Unsigned files were built without code-signing credentials')
+    expect(downloadsTable([artifacts[0]])).not.toContain('Unsigned files')
+  })
+
+  it('links to the diff since the previous release, or the changelog for the first one', () => {
+    const notes = buildReleaseNotes({ section, artifacts, repo: 'o/r', tag: 'v1.1.0', previousTag: 'v1.0.0' })
+    expect(notes.startsWith("## What's changed\n\n### Added")).toBe(true)
+    expect(notes).not.toContain('Internal')
+    expect(notes).toContain('## Downloads')
+    expect(notes).toContain('https://github.com/o/r/compare/v1.0.0...v1.1.0')
+    const first = buildReleaseNotes({ section: '', artifacts, repo: 'o/r', tag: 'v1.0.0' })
+    expect(first).toContain('No user-facing changes.')
+    expect(first).toContain('https://github.com/o/r/blob/v1.0.0/CHANGELOG.md')
+  })
+
+  it('are built in the release publish job from the manifest', () => {
+    const release = read('.github/workflows/release.yml')
+    expect(JSON.parse(read('package.json')).scripts['release:notes']).toBe('bun scripts/release-notes.ts')
+    expect(release).toContain('bun run release:notes --tag "$RELEASE_TAG" --out release-notes.md')
+    const notesStep = release.indexOf('name: Release notes')
+    expect(notesStep).toBeGreaterThan(release.indexOf('bun run release:manifest'))
+    expect(notesStep).toBeLessThan(release.indexOf('--notes-file release-notes.md'))
   })
 })
