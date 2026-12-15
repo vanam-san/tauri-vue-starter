@@ -8,25 +8,17 @@ All notable changes are documented here. The format follows
 
 ### Added
 
-- `bun run version:auto` picks the Semantic Versioning bump from the Conventional Commits since
-  the last release tag (breaking → major, `feat` → minor, `fix`/`perf` → patch) and applies it.
-- The release tag goes out with the release PR: `release-tag.yml` tags the merge commit when a
-  PR that changes `VERSION` merges into `master` and calls the release workflow with that tag.
+- `bun run version:auto` picks the next version from the commit types since the last release.
+- Merging a release PR tags the release and starts the release build.
+- Release notes list what changed, a download table per platform and a link to the full diff.
 
 ### Changed
 
-- `release:check` refuses a release whose bump is smaller than its commits need. CI checks out
-  the full history for it.
-- `release.yml` can be called with a tag (`workflow_call`) and takes the tag from its input
-  instead of the triggering ref.
-- `AGENTS.md`, `CONTRIBUTING.md`, the development guide and the PR template describe the bump
-  rules and the tag-with-PR release flow.
+- `release:check` refuses a version bump smaller than the commits since the last release need.
 
 ### Fixed
 
-- Android release APKs are signed and installable: a release fails when the Android keystore
-  secrets are missing instead of publishing an unsigned APK that Android refuses to install, and
-  every signed APK is checked with `apksigner verify`. Manual dry runs may still build unsigned.
+- Android release APKs are signed, so they install on phones.
 
 ## [1.0.0] - 2026-12-15
 

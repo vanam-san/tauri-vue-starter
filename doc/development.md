@@ -26,6 +26,7 @@ an overview and the quick start.
 | Check version sync | `bun run release:check` | `./scripts/docker.ps1 bun run release:check` |
 | Collect bundles with release names | `bun run bundles:collect` | `./scripts/docker.ps1 bun run bundles:collect` |
 | Checksums + release manifest | `bun run release:manifest` | `./scripts/docker.ps1 bun run release:manifest` |
+| Release notes (from the manifest) | `bun run release:notes --repo owner/name` | `./scripts/docker.ps1 bun run release:notes --repo owner/name` |
 | Build Android toolchain image | — | `./scripts/docker.ps1 -Android -Build` |
 | Android release APK + AAB (arm64) | `bun run tauri android build --apk --aab --target aarch64` | `./scripts/docker.ps1 -Android bun run tauri android build --apk --aab --target aarch64` |
 | Android debug APK (emulator, x86_64) | `bun run tauri android build --debug --apk --target x86_64` | `./scripts/docker.ps1 -Android bun run tauri android build --debug --apk --target x86_64` |
@@ -214,8 +215,11 @@ commit SHA.
   3. Collects the files under versioned names, applies the name gate and requires every
      platform. One failed target fails the whole release.
   4. Writes `SHA256SUMS.txt` and `release-manifest.json` from the real files.
-  5. Creates a **draft** GitHub release with the changelog notes. A maintainer reviews it and
-     publishes it on GitHub.
+  5. Builds the release notes with `bun run release:notes`: the version's changelog groups
+     (Added, Changed, Deprecated, Removed, Fixed, Security), a Downloads table of the real files
+     with their signing status, and a link to the diff since the previous release tag.
+  6. Creates a **draft** GitHub release with those notes. A maintainer reviews it and publishes
+     it on GitHub.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
   Without the Android signing secrets it still builds, with the APK and AAB marked `_unsigned`.

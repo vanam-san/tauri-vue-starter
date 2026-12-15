@@ -79,6 +79,7 @@ flowchart TB
     androidimg["Android toolchain image<br/>JDK 25 LTS · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
     collect["scripts/collect-bundles.ts<br/>bundles → dist-artifacts/Tauri_Vue_UI_Template_&lt;ver&gt;_&lt;arch&gt;.*"]
     manifest["scripts/release-manifest.ts<br/>name gate · SHA256SUMS.txt · release-manifest.json"]
+    notes["scripts/release-notes.ts<br/>changelog groups · downloads table · compare link"]
   end
   docker --> bun --> smoke & a11y
   smoke & a11y --> wdlib
@@ -90,7 +91,7 @@ flowchart TB
   subgraph GitHub["GitHub Actions (.github/workflows/)"]
     ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows/macOS: fmt · clippy · cargo test · tauri build --debug"]
     tagwf["release-tag.yml (push to master changing VERSION)<br/>skip if tagged → release:check --release (bump vs commits)<br/>→ tag merge commit vX.Y.Z → call release.yml"]
-    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → draft release"]
+    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → notes → draft release"]
     androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
     gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
     secrets[("Repository secrets<br/>optional Windows / Apple signing<br/>Android release keystore (required for a release)<br/>optional Android debug keystore")]
@@ -106,6 +107,7 @@ flowchart TB
   secrets -. "signing secrets, passed explicitly" .-> tagwf
   rel -- "bun run tauri build / tauri android build" --> collect
   rel --> manifest
+  rel --> notes
   secrets -. "signing env" .-> rel
   secrets -. "only the Android keystore secrets" .-> androidwf
   bun --> Frontend

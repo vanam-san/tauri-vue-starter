@@ -31,7 +31,8 @@
     "smoke:native": "bun scripts/smoke-native.ts",
     "a11y:check": "bun scripts/a11y-check.ts",
     "bundles:collect": "bun scripts/collect-bundles.ts",
-    "release:manifest": "bun scripts/release-manifest.ts"
+    "release:manifest": "bun scripts/release-manifest.ts",
+    "release:notes": "bun scripts/release-notes.ts"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
