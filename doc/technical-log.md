@@ -419,15 +419,32 @@ Committed in `6ea1ea5`.
   match, including the signed Android fix from PR #12. Four new tests cover the grouping, the
   table, the links and the workflow step.
 
-## Uncommitted working-tree changes (release v1.1.0)
+## 01c556dde656e6de5bfedbe784613b68c8719571 — chore(release): v1.1.0
 
-Not yet committed (branch `chore/release-v1.1.0`, from `master` `a6ea202`); reconcile with commit
-IDs on the next refresh.
+- **Date:** 2026-12-15 20:51:07 +0530
+- **Scope:** 8 files changed (+32 / −8), all modified (`M`). Merged as PR #14; tagged `v1.1.0`.
 
 - **Changed paths:** `M` `VERSION`, `package.json`, `src-tauri/tauri.conf.json`,
   `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `CHANGELOG.md`; `M` `doc/technical-log.md`,
   `doc/releases.md`.
 - **Description:** `bun run version:auto` bumped 1.0.0 → 1.1.0 (minor: two `feat` and one `fix`
   commit since `v1.0.0`; Android versionCode 1000000 → 1001000) and moved the `[Unreleased]`
-  notes under `## [1.1.0] - 2026-12-15`. Merging the release PR tags `v1.1.0` and starts the
-  first release with a signed Android APK and the short release notes.
+  notes under `## [1.1.0] - 2026-12-15`. Merging the release PR tagged `v1.1.0` and started the
+  release; both macOS jobs never got a runner, and v1.1.0 was published from the other builds
+  (see `doc/releases.md`).
+
+## Uncommitted working-tree changes (pause macOS builds)
+
+Not yet committed (branch `ci/pause-macos`, from `master` `01c556d`); reconcile with commit IDs
+on the next refresh.
+
+- **Changed paths:** `M` `.github/workflows/ci.yml`, `.github/workflows/release.yml`; `M`
+  `src/__tests__/phase5.test.ts`; `M` `CHANGELOG.md`, `README.md`, `doc/development.md`,
+  `doc/architecture.md`, `doc/releases.md`, `doc/technical-log.md`.
+- **Description:** GitHub-hosted macOS runners were not available for the v1.0.0 and v1.1.0
+  releases or several CI runs ("The job was not acquired by Runner of type hosted even after
+  multiple attempts"). At the owner's request the macOS jobs are commented out: `macos-latest`
+  in CI's native matrix, the `macos-aarch64` and `macos-x64` entries in the release's desktop
+  matrix, and `dmg:aarch64,dmg:x64` in the publish job's `--require` list. Each keeps its
+  original line as a comment for restoring. The macOS signing step and Apple secrets are
+  unchanged. Tests check both the active matrices and the commented-out lines.

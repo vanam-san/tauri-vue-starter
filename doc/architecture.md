@@ -89,9 +89,9 @@ flowchart TB
   collect --> manifest
 
   subgraph GitHub["GitHub Actions (.github/workflows/)"]
-    ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows/macOS: fmt · clippy · cargo test · tauri build --debug"]
+    ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows (macOS paused): fmt · clippy · cargo test · tauri build --debug"]
     tagwf["release-tag.yml (push to master changing VERSION)<br/>skip if tagged → release:check --release (bump vs commits)<br/>→ tag merge commit vX.Y.Z → call release.yml"]
-    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · macOS ×2 · Linux · Android<br/>→ collect + gate → checksums + manifest → notes → draft release"]
+    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · Linux · Android (macOS paused)<br/>→ collect + gate → checksums + manifest → notes → draft release"]
     androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
     gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
     secrets[("Repository secrets<br/>optional Windows / Apple signing<br/>Android release keystore (required for a release)<br/>optional Android debug keystore")]

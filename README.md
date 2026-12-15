@@ -5,8 +5,9 @@ built with **Tauri 2, Rust, Vue 3, TypeScript, Vite, Tailwind CSS 4 and shadcn-v
 **Bun** as the only JavaScript runtime, package manager and script runner.
 
 > **Status:** Phases 0–6 are complete (foundation, showcase, native integration, packaging,
-> release pipeline, quality pass). Windows and macOS packages are built only by the release
-> workflow, which has not run yet.
+> release pipeline, quality pass). Windows, Linux and Android packages are built by the release
+> workflow. macOS builds are paused because GitHub's macOS runners were unavailable; v1.0.0 has
+> the last macOS (Intel) build.
 
 ## Screenshots
 
