@@ -247,7 +247,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
           <CardDescription>Validated values exactly as the schema returns them.</CardDescription>
         </CardHeader>
         <CardContent>
-          <pre v-if="lastSubmitted" class="bg-muted max-h-96 overflow-auto rounded-lg p-3 text-xs"><span class="font-semibold">{{ lastSubmitted.form }}</span>
+          <pre v-if="lastSubmitted" tabindex="0" role="region" aria-label="Submitted values" class="bg-muted max-h-96 overflow-auto rounded-lg p-3 text-xs focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"><span class="font-semibold">{{ lastSubmitted.form }}</span>
 {{ JSON.stringify(lastSubmitted.values, null, 2) }}</pre>
           <p v-else class="text-muted-foreground text-sm">Submit any form to see its parsed output here.</p>
         </CardContent>

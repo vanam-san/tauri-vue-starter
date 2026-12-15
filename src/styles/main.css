@@ -22,12 +22,12 @@
   --secondary: oklch(0.967 0.003 265);
   --secondary-foreground: oklch(0.21 0.01 270);
   --muted: oklch(0.967 0.003 265);
-  --muted-foreground: oklch(0.52 0.015 265);
+  --muted-foreground: oklch(0.5 0.015 265);
   --accent: oklch(0.955 0.01 277);
   --accent-foreground: oklch(0.21 0.01 270);
-  --destructive: oklch(0.577 0.245 27.3);
+  --destructive: oklch(0.49 0.245 27.3);
   --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.6 0.15 155);
+  --success: oklch(0.48 0.15 155);
   --warning: oklch(0.75 0.16 75);
   --border: oklch(0.922 0.004 265);
   --input: oklch(0.922 0.004 265);
@@ -59,30 +59,31 @@
   --card-foreground: oklch(0.97 0.003 265);
   --popover: oklch(0.19 0.007 270);
   --popover-foreground: oklch(0.97 0.003 265);
-  --primary: oklch(0.62 0.2 277);
-  --primary-foreground: oklch(0.985 0 0);
+  /* Light accent with dark text: both meet 4.5:1, and so does primary text on tinted backgrounds. */
+  --primary: oklch(0.65 0.2 277);
+  --primary-foreground: oklch(0.16 0.01 270);
   --secondary: oklch(0.25 0.008 270);
   --secondary-foreground: oklch(0.97 0.003 265);
   --muted: oklch(0.25 0.008 270);
   --muted-foreground: oklch(0.7 0.012 265);
   --accent: oklch(0.26 0.02 277);
   --accent-foreground: oklch(0.97 0.003 265);
-  --destructive: oklch(0.65 0.21 25);
+  --destructive: oklch(0.68 0.21 25);
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.7 0.15 155);
   --warning: oklch(0.8 0.15 80);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.62 0.2 277);
+  --ring: oklch(0.65 0.2 277);
 
   --sidebar: oklch(0.165 0.006 270);
   --sidebar-foreground: oklch(0.97 0.003 265);
-  --sidebar-primary: oklch(0.62 0.2 277);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.65 0.2 277);
+  --sidebar-primary-foreground: oklch(0.16 0.01 270);
   --sidebar-accent: oklch(0.24 0.008 270);
   --sidebar-accent-foreground: oklch(0.97 0.003 265);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.62 0.2 277);
+  --sidebar-ring: oklch(0.65 0.2 277);
 
   --chart-1: oklch(0.66 0.2 277);
   --chart-2: oklch(0.72 0.14 200);

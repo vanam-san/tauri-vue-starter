@@ -343,7 +343,7 @@ const stepValid = computed(() => (step.value === 1 ? wizard.value.name.trim().le
           <StepperItem v-for="s in steps" :key="s.step" v-slot="{ state }" :step="s.step" class="relative flex w-full flex-col items-center justify-center" :disabled="s.step > step && !stepValid">
             <StepperSeparator v-if="s.step !== steps.length" class="bg-muted group-data-[state=completed]:bg-primary absolute top-5 right-[calc(-50%+20px)] left-[calc(50%+30px)] block h-0.5 shrink-0 rounded-full" />
             <StepperTrigger as-child>
-              <Button :variant="state === 'completed' || state === 'active' ? 'default' : 'outline'" size="icon" class="z-10 shrink-0 rounded-full" :class="state === 'active' && 'ring-ring ring-offset-background ring-2 ring-offset-2'">
+              <Button :variant="state === 'completed' || state === 'active' ? 'default' : 'outline'" size="icon" :aria-label="`Step ${s.step}: ${s.title}${state === 'completed' ? ' (completed)' : ''}`" class="z-10 shrink-0 rounded-full" :class="state === 'active' && 'ring-ring ring-offset-background ring-2 ring-offset-2'">
                 <CheckIcon v-if="state === 'completed'" class="size-5" />
                 <StepperIndicator v-else class="bg-transparent">{{ s.step }}</StepperIndicator>
               </Button>

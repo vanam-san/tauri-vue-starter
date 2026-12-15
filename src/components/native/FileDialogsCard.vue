@@ -77,7 +77,7 @@ async function sandboxRoundTrip() {
     </div>
     <div v-if="opened" class="space-y-1">
       <p class="truncate text-xs"><span class="text-muted-foreground">Opened:</span> {{ opened.path }}</p>
-      <pre class="bg-muted max-h-32 overflow-auto rounded-md p-2 text-xs whitespace-pre-wrap">{{ opened.preview || '(empty file)' }}</pre>
+      <pre tabindex="0" role="region" aria-label="Opened file preview" class="bg-muted max-h-32 overflow-auto rounded-md p-2 text-xs whitespace-pre-wrap focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]">{{ opened.preview || '(empty file)' }}</pre>
     </div>
     <p v-if="folder" class="text-xs">
       <span class="text-muted-foreground">Folder:</span> {{ folder.path }} — {{ folder.count }} item(s), {{ folder.dirs }} folder(s).

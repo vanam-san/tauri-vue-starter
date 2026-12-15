@@ -51,7 +51,7 @@ const themeActions = [
     description="Search pages and run actions"
   >
     <CommandInput placeholder="Search pages, components and actions…" />
-    <CommandList class="scrollbar-thin max-h-[min(26rem,60vh)]">
+    <CommandList class="scrollbar-thin max-h-[min(26rem,60vh)]" aria-label="Search results">
       <CommandEmpty>No results found.</CommandEmpty>
       <template v-for="group in NAV_GROUPS" :key="group.id">
         <CommandGroup :heading="group.title">
@@ -73,7 +73,7 @@ const themeActions = [
           </template>
         </CommandGroup>
       </template>
-      <CommandSeparator />
+      <CommandSeparator decorative />
       <CommandGroup heading="Appearance">
         <CommandItem v-for="t in themeActions" :key="t.mode" :value="t.label" @select="theme(t.mode)">
           <component :is="t.icon" class="size-4" />

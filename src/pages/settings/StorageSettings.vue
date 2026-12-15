@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { HardDriveIcon, RefreshCwIcon } from '@lucide/vue'
+import { AlertCircleIcon, HardDriveIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useNativeAction } from '@/composables/useNativeAction'
 import { formatBytes } from '@/lib/format'
 import { system, type StorageItem } from '@/services/db'
 import { isSupported } from '@/services/native'
 
-const { busy, run } = useNativeAction()
+const { busy, lastError, run } = useNativeAction()
 const items = ref<StorageItem[]>([])
 const quota = ref<{ usage: number; quota: number } | null>(null)
 const native = isSupported('all')
@@ -28,8 +30,9 @@ function measureLocal() {
 async function refresh() {
   measureLocal()
   if (navigator.storage?.estimate) {
-    const e = await navigator.storage.estimate()
-    quota.value = { usage: e.usage ?? 0, quota: e.quota ?? 0 }
+    // The estimate is optional information; leave it out if the WebView refuses.
+    const e = await navigator.storage.estimate().catch(() => null)
+    quota.value = e ? { usage: e.usage ?? 0, quota: e.quota ?? 0 } : null
   }
   if (native) items.value = (await run('Read storage usage', () => system.storageInfo())) ?? items.value
 }
@@ -50,10 +53,20 @@ onMounted(() => void refresh())
         <Button size="sm" variant="outline" :disabled="busy" aria-label="Refresh storage usage" @click="refresh"><RefreshCwIcon /></Button>
       </CardHeader>
       <CardContent class="text-sm">
-        <dl v-if="native" class="divide-y">
-          <div v-for="item in items" :key="item.label" class="py-2">
-            <div class="flex justify-between gap-4"><dt>{{ item.label }}</dt><dd class="font-mono tabular-nums">{{ formatBytes(item.bytes) }}</dd></div>
-            <p class="text-muted-foreground truncate font-mono text-xs" :title="item.path">{{ item.path }}</p>
+        <Alert v-if="native && lastError" variant="destructive" class="mb-3">
+          <AlertCircleIcon />
+          <AlertTitle>Could not read folder sizes</AlertTitle>
+          <AlertDescription>{{ lastError }}</AlertDescription>
+        </Alert>
+        <div v-if="native && busy && !items.length" class="space-y-3 py-2" role="status" aria-label="Loading folder sizes">
+          <Skeleton v-for="i in 3" :key="i" class="h-9 w-full" />
+        </div>
+        <dl v-else-if="native" class="divide-y">
+          <!-- dt/dd must be direct children of the wrapping div (valid <dl> grouping). -->
+          <div v-for="item in items" :key="item.label" class="grid grid-cols-[1fr_auto] gap-x-4 py-2">
+            <dt>{{ item.label }}</dt>
+            <dd class="font-mono tabular-nums">{{ formatBytes(item.bytes) }}</dd>
+            <dd class="text-muted-foreground col-span-2 truncate font-mono text-xs" :title="item.path">{{ item.path }}</dd>
           </div>
         </dl>
         <p v-else class="text-muted-foreground" role="status">Folder sizes are reported by the desktop and Android app.</p>

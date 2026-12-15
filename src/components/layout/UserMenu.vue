@@ -34,7 +34,7 @@ function signOut() {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="icon" class="rounded-full" aria-label="Open profile menu">
+      <Button variant="ghost" size="icon" class="rounded-full" :aria-label="user ? `${initials}, open profile menu` : 'Open profile menu'">
         <Avatar class="size-8">
           <AvatarFallback class="bg-primary/15 text-primary text-xs font-semibold">{{ user ? initials : '' }}<UserIcon v-if="!user" class="size-4" /></AvatarFallback>
         </Avatar>

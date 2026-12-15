@@ -195,7 +195,7 @@ onBeforeUnmount(revokePreview)
           </SheetDescription>
         </SheetHeader>
         <div v-if="selected" class="space-y-4 overflow-y-auto px-4">
-          <pre v-if="preview?.kind === 'text'" class="bg-muted max-h-[50dvh] overflow-auto rounded-lg p-3 text-xs whitespace-pre-wrap">{{ preview.text }}</pre>
+          <pre v-if="preview?.kind === 'text'" tabindex="0" role="region" aria-label="File preview" class="bg-muted max-h-[50dvh] overflow-auto rounded-lg p-3 text-xs whitespace-pre-wrap focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]">{{ preview.text }}</pre>
           <img v-else-if="preview?.kind === 'image'" :src="preview.url" :alt="selected.name" class="max-h-[50dvh] w-full rounded-lg object-contain" />
           <p v-else-if="preview?.kind === 'none'" class="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">{{ preview.reason }}</p>
           <p class="text-muted-foreground font-mono text-xs break-all">{{ selected.path }}</p>

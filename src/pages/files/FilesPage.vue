@@ -151,11 +151,11 @@ async function resetDemo() {
           <SearchInput v-model="query" class="w-full sm:w-56" placeholder="Search all files…" aria-label="Search files" />
           <Button variant="outline" size="sm" @click="nameDialog = { mode: 'create', value: 'New folder' }"><FolderPlusIcon /> New folder</Button>
           <Button size="sm" @click="fileInput?.click()"><UploadIcon /> Upload</Button>
-          <input ref="fileInput" type="file" multiple class="sr-only" tabindex="-1" @change="upload(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
+          <input ref="fileInput" type="file" multiple class="hidden" aria-label="Upload files" @change="upload(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
         </div>
 
         <div class="overflow-hidden rounded-xl border">
-          <div class="bg-muted/50 text-muted-foreground grid grid-cols-[1fr_auto] gap-4 border-b px-3 py-2 text-xs font-medium sm:grid-cols-[1fr_7rem_10rem]" role="row">
+          <div class="bg-muted/50 text-muted-foreground grid grid-cols-[1fr_auto] gap-4 border-b px-3 py-2 text-xs font-medium sm:grid-cols-[1fr_7rem_10rem]">
             <button v-for="col in (['name', 'size', 'modified'] as const)" :key="col" type="button" class="hover:text-foreground flex items-center gap-1 capitalize" :class="{ 'hidden sm:flex': col === 'modified', 'justify-end sm:justify-start': col === 'size' }" @click="sortBy(col)">
               {{ col }}
               <template v-if="sortKey === col"><ArrowDownIcon v-if="desc" class="size-3" /><ArrowUpIcon v-else class="size-3" /></template>
@@ -208,7 +208,7 @@ async function resetDemo() {
           <SheetDescription>{{ formatBytes(selected.size) }} · modified {{ formatDate(selected.modified, { dateStyle: 'medium', timeStyle: 'short' }) }}</SheetDescription>
         </SheetHeader>
         <div v-if="selected" class="space-y-4 overflow-y-auto px-4">
-          <pre v-if="selected.text !== undefined" class="bg-muted max-h-[50dvh] overflow-auto rounded-lg p-3 text-xs whitespace-pre-wrap">{{ selected.text }}</pre>
+          <pre v-if="selected.text !== undefined" tabindex="0" role="region" aria-label="File preview" class="bg-muted max-h-[50dvh] overflow-auto rounded-lg p-3 text-xs whitespace-pre-wrap focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]">{{ selected.text }}</pre>
           <p v-else class="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">No preview for this file type in demo mode.</p>
           <p class="text-muted-foreground text-xs">Location: {{ pathOf(nodes, selected.parentId!).map((p) => p.name).join(' / ') }}</p>
           <div class="flex flex-wrap gap-2">

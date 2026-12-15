@@ -73,7 +73,7 @@ const tab = ref('rich')
         <div class="grid gap-3 md:grid-cols-2">
           <Textarea v-model="state.markdown" class="min-h-80 font-mono text-sm" aria-label="Markdown source" spellcheck="false" />
           <!-- eslint-disable-next-line vue/no-v-html -- sanitised by renderMarkdown (DOMPurify) -->
-          <div class="uitemplate-prose bg-card min-h-80 overflow-auto rounded-lg border p-4" aria-label="Markdown preview" v-html="preview" />
+          <div class="uitemplate-prose bg-card min-h-80 overflow-auto rounded-lg border p-4 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]" tabindex="0" role="region" aria-label="Markdown preview" v-html="preview" />
         </div>
         <div class="flex items-center justify-between">
           <span class="text-muted-foreground text-xs">{{ words }} words</span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SliderRootEmits, SliderRootProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
+import { useAttrs } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack, useForwardPropsEmits } from "reka-ui"
@@ -11,6 +12,16 @@ const emits = defineEmits<SliderRootEmits>()
 const delegatedProps = reactiveOmit(props, "class")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+
+// Project change: the thumbs carry role="slider", so they need the accessible
+// name. Forward the root's aria-label to each thumb (with "minimum"/"maximum"
+// for a range).
+const attrs = useAttrs()
+function thumbLabel(index: number, count: number): string | undefined {
+  const label = attrs["aria-label"] as string | undefined
+  if (!label || count < 2) return label
+  return `${label} ${index === 0 ? "minimum" : index === count - 1 ? "maximum" : index + 1}`
+}
 </script>
 
 <template>
@@ -36,6 +47,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <SliderThumb
       v-for="(_, key) in modelValue"
       :key="key"
+      :aria-label="thumbLabel(key, modelValue?.length ?? 1)"
       data-slot="slider-thumb"
       class="bg-white border-primary ring-ring/50 block size-4 shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
     />

@@ -159,7 +159,9 @@ const options = computed<CalendarOptions>(() => ({
   selectable: true,
   selectMirror: true,
   dayMaxEvents: 3,
-  events: visible.value.map((e) => ({ ...e, backgroundColor: colorOf(e.category), borderColor: colorOf(e.category) })),
+  // Tinted background with body text (not white on the category colour) keeps event titles at
+  // 4.5:1 or better in both themes; the solid colour stays on the border and the list dot.
+  events: visible.value.map((e) => ({ ...e, backgroundColor: `color-mix(in oklch, ${colorOf(e.category)} 22%, var(--card))`, borderColor: colorOf(e.category), textColor: 'var(--foreground)' })),
   select: (arg: DateSelectArg) => {
     arg.view.calendar.unselect()
     openEditor({ ...toStored(arg.start, arg.end, arg.allDay), allDay: arg.allDay })
@@ -277,6 +279,8 @@ async function resetDemo() {
 .uitemplate-calendar .fc .fc-button { font-size: 0.8125rem; text-transform: none; box-shadow: none; }
 .uitemplate-calendar .fc .fc-toolbar-title { font-size: 1.05rem; font-weight: 600; }
 .uitemplate-calendar .fc a { color: inherit; }
+/* FullCalendar fades days of other months to 30 %, below 4.5:1; 70 % stays readable. */
+.uitemplate-calendar .fc .fc-day-other .fc-daygrid-day-top { opacity: 0.7; }
 .uitemplate-calendar .fc .fc-list-day-cushion { background: var(--muted); }
 .uitemplate-calendar .fc-theme-standard .fc-popover { background: var(--popover); }
 @media (max-width: 767px) {
