@@ -277,10 +277,9 @@ Committed in `6ea1ea5`.
   rejects `| head`, `| grep -q` and unguarded `yes |` in workflows. (Replaces the earlier
   "uncommitted" entry.)
 
-## Uncommitted working-tree changes (README screenshots)
+## bff9f2763f1a21cd6e016aef6b652652d2ec8331 — docs(readme): separate desktop and Android screenshots
 
-Not yet committed (from `master` `44dd167`); reconcile with commit IDs on the next refresh.
-
+- **Date:** 2026-12-15 07:38:52 +0530
 - **Changed paths:** `M` `README.md`; `R` `docs/screenshots/android.png` →
   `docs/screenshots/android-dashboard.png`; `A` `docs/screenshots/android-drawer.png`,
   `docs/screenshots/android-components.png`; `M` `CHANGELOG.md`, `doc/technical-log.md`.
@@ -288,3 +287,20 @@ Not yet committed (from `master` `44dd167`); reconcile with commit IDs on the ne
   captions. Desktop shows the dashboard (light and dark), charts and calendar in pairs and the
   Kanban board on its own row. Android shows three emulator screenshots (dashboard, navigation
   drawer, UI Components) side by side, all from the same 3-button-navigation emulator run.
+  (Replaces the earlier "uncommitted" entry.)
+
+## Uncommitted working-tree changes (Traffic sources overflow)
+
+Not yet committed (branch `docs/readme-screenshot-sections`, from `bff9f27`); reconcile with
+commit IDs on the next refresh.
+
+- **Changed paths:** `M` `src/components/dashboard/TrafficDonut.vue`;
+  `M` `docs/screenshots/{dashboard-light,dashboard-dark}.png`; `M` `CHANGELOG.md`,
+  `doc/technical-log.md`.
+- **Description:** On large screens the Traffic sources card is a third of the content width.
+  With the sidebar open (1440 px) the fixed 180 px donut left the legend about 114 px of the
+  163 px it needs, so the percentages ran 25 px past the card border. The donut and legend now
+  sit side by side only from the `@sm` container width (384 px) of the card itself and stack
+  below that, and the legend list gets `min-w-0`. Verified in the browser preview at 375, 768,
+  1024, 1440 (sidebar open and collapsed) and 1920 px: no overflow, no horizontal scroll. Both
+  desktop dashboard screenshots were retaken with headless Edge at 1440×900.
