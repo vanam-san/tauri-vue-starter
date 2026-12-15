@@ -169,11 +169,17 @@ Committed in `6ea1ea5`.
   and a collector that copies real build outputs to `dist-artifacts/` under versioned names
   without spaces (`Tauri_Vue_UI_Template_<version>_<arch>…`).
 
-## Uncommitted working-tree changes (Phase 5: versioning, CI and releases)
+## 53be3603e9ad9d009e95469f38d7010c5f851557 — build(android): use Temurin JDK 25 LTS in the Android toolchain image
 
-Not yet committed (branch `feat/phase5-release-automation`, from `master` `ab2b2a9`); reconcile
-with commit IDs on the next refresh.
+- **Date:** 2026-12-15 05:07:46 +0530
+- **Changed paths:** `M` `docker/android.Dockerfile` (+5 / −4).
+- **Description:** Moves the Android toolchain image from Temurin JDK 27 to 25.0.5.1+2 (LTS),
+  with its SHA-256, so the image and the release workflow use the same Java major.
 
+## e4c83fb11b2e07de6619eb7865f478adc32676e3 — feat(release): add version bumps, release gates, CI and release workflows
+
+- **Date:** 2026-12-15 05:07:46 +0530
+- **Scope:** 11 files changed (+1,481 / −36).
 - **Changed paths:**
   - `A` `scripts/lib/versioning.ts` (semver bumps, Android versionCode, tag rules, version-file
     and CHANGELOG rewrites), `A` `scripts/lib/version-sources.ts` (file and git I/O);
@@ -182,16 +188,55 @@ with commit IDs on the next refresh.
   - `A` `scripts/lib/release-manifest.ts` (release name gate, manifest, `SHA256SUMS.txt`),
     `A` `scripts/release-manifest.ts`; `M` `scripts/collect-bundles.ts` (`--unsigned`, name
     gate, absolute `--out`); `M` `package.json` (`version:changelog`, `release:manifest`).
-  - `A` `.github/workflows/ci.yml`, `A` `.github/workflows/release.yml`; `M`
-    `docker/android.Dockerfile` (Temurin JDK 27 → 25.0.5.1+2 LTS, same major as the workflow).
+  - `A` `.github/workflows/ci.yml`, `A` `.github/workflows/release.yml`.
   - `A` `src/__tests__/phase5.test.ts`.
+- **Description:** Phase 5. Version bump commands keep VERSION, package.json, tauri.conf.json,
+  Cargo.toml and Cargo.lock in sync, roll the changelog, and refuse to reuse a released version.
+  Release validation covers tags, the changelog and the Android versionCode. A name gate requires
+  the product, version and a real architecture in every released file name; checksums and a JSON
+  manifest are computed from the files. Adds a CI workflow (Bun checks; Rust and Tauri compile on
+  Linux, Windows and macOS) and a tag-driven release workflow that builds every platform, checks
+  the APK's internal version and creates a draft GitHub release. Signing comes from secrets only.
+
+## c088fc3ac95aee26b877bac5597c660cc8bd8d10 — docs: document versioning, CI and the release process
+
+- **Date:** 2026-12-15 05:07:47 +0530
+- **Scope:** 7 files changed (+199 / −35).
+- **Changed paths:** `M` `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `doc/architecture.md`,
+  `doc/releases.md`, `doc/tech-stack.md`, `doc/technical-log.md`.
+- **Description:** Documents version management, CI, the release workflow and signing; refreshes
+  the generated `doc/` files for Phase 5. (Phase 5 was merged through PR #3 by rebase, so these
+  three commits replace the earlier "uncommitted" entry.)
+
+## Uncommitted working-tree changes (Phase 6: error handling, accessibility, regression tests)
+
+Not yet committed (branch `feat/phase6-quality`, from `master` `c088fc3`); reconcile with commit
+IDs on the next refresh.
+
+- **Changed paths:**
+  - `A` `src/services/errors.ts` (global handlers, chunk-error reload-once, render-error
+    classification), `A` `src/lib/startupError.ts` (startup fallback screen); `M` `src/main.ts`.
+  - `A` `src/components/shared/ErrorBoundary.vue`, `A` `src/components/shared/LoadErrorState.vue`,
+    `A` `src/components/layout/SkipLink.vue`; `M` `src/App.vue` (layout load fallback),
+    `src/layouts/DesktopLayout.vue`, `src/layouts/MobileLayout.vue`.
+  - `M` fixes from the accessibility scan: `src/styles/main.css` and
+    `src/styles/accents.css` (WCAG AA colour tokens for every accent, light and dark);
+    `src/components/ui/slider/Slider.vue` (thumb names) and `src/components/ui/table/Table.vue`
+    (focusable scroll container), both vendored with commented project changes;
+    `src/components/layout/{UserMenu,CommandPalette}.vue`,
+    `src/components/forms/{FileDropzone,MultiSelect}.vue`,
+    `src/components/native/{LogsCard,FileDialogsCard}.vue`,
+    `src/components/files/DeviceFileBrowser.vue`, and the pages `auth`, `calendar` (tinted
+    events), `chat`, `components/{FormControls,Overlays}Showcase` (stepper and command menu
+    names), `editors`, `files`, `forms`, `kanban` (empty column state),
+    `settings/StorageSettings` (loading/error states, valid `<dl>`) and `tables`.
+  - `A` `scripts/a11y-check.ts`, `A` `scripts/a11y-allowlist.json`, `A`
+    `scripts/lib/tauri-webdriver.ts` (shared WebDriver harness); `M` `scripts/smoke-native.ts`
+    (uses the harness); `M` `package.json` (`a11y:check`, dev dependency `axe-core` 4.14.1),
+    `bun.lock`; `M` `tsconfig.node.json` (`@/` path for scripts).
+  - `A` `src/__tests__/phase6.test.ts`.
   - `M` `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `doc/*`.
-- **Description:** Phase 5. Implements the version bump commands, which keep VERSION,
-  package.json, tauri.conf.json, Cargo.toml and Cargo.lock in sync and roll the changelog, and
-  refuse to reuse a released version. Extends release validation to tags, the changelog and
-  the Android versionCode. Adds a name gate that requires the product, version and a real
-  architecture in every released file name, plus checksums and a JSON manifest computed from
-  the files. Adds a CI workflow (Bun checks; Rust and Tauri compile on Linux, Windows and
-  macOS) and a tag-driven release workflow that builds every platform, checks the APK's
-  internal version and creates a draft GitHub release. Signing is optional and comes from
-  secrets only. The Android toolchain moves from JDK 27 to JDK 25 LTS.
+- **Description:** Phase 6. Adds app-wide error handling (logged and shown as a toast, page
+  error card, one reload per version for stale chunks, startup fallback screen), a skip link,
+  an axe-core scan of every route inside the real Linux app, fixes for the scan's findings, and
+  regression tests.

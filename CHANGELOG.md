@@ -115,6 +115,21 @@ All notable changes are documented here. The format follows
     Intel), Linux and Android arm64; checks the APK's internal version; and creates a draft
     GitHub release with checksums and the manifest. Signing is optional and comes from
     repository secrets.
+- Error handling:
+  - A global handler logs every unhandled error (Vue errors, unhandled promise rejections,
+    uncaught errors, failed navigations) to the native log or the console and shows a toast.
+  - A page that fails to render is replaced by an error card with "Try again"; the sidebar and
+    navigation keep working, and the card clears on the next navigation.
+  - When a lazily loaded file cannot be fetched (for example stale files after an update), the
+    app reloads once per version, never in a loop.
+  - If the app cannot start, a fallback screen shows the error and a Reload button instead of
+    an endless "Loading…".
+- Accessibility:
+  - A "Skip to content" link as the first focusable element of both layouts.
+  - `bun run a11y:check`: an axe-core scan (WCAG 2.1 A/AA) of every route inside the real Linux
+    app at 1440 px and 375 px, in light and dark mode. Serious and critical findings fail it.
+  - Empty state for Kanban columns; loading and error states for Settings → Storage.
+- Regression tests for error handling, the skip link, scan coverage and icon-button labels.
 
 ### Fixed
 
@@ -123,6 +138,19 @@ All notable changes are documented here. The format follows
 - On Android and other edge-to-edge screens, the drawer's close button and last item no longer
   sit under the status bar or gesture bar. The soft keyboard now resizes the page instead of
   covering inputs.
+- Accessibility problems found by the axe-core scan:
+  - Slider thumbs had no accessible name (the label stayed on the root element).
+  - The profile menu button and the table's seat editor had names that did not include their
+    visible text.
+  - The file drop zone nested its file input inside a button-like element; hidden file inputs
+    on the Files and Chat pages were unlabelled.
+  - Command menus had no accessible name, and their separators broke the listbox structure.
+  - The Files list header claimed a table "row" role outside a table.
+  - Scrollable log, file preview, form result and Markdown preview areas and overflowing tables
+    could not be reached with the keyboard.
+  - Inline links on the sign-in pages were distinguishable by colour only.
+  - Settings → Storage used an invalid definition-list structure.
+  - The wizard stepper's completed steps had no accessible name.
 
 ### Changed
 
@@ -135,3 +163,11 @@ All notable changes are documented here. The format follows
   path, or null if the user cancelled.
 - The toolchain image adds Xvfb, D-Bus, WebKitWebDriver and tauri-driver 2.2.0.
 - TanStack Table pinned to `~8.21`; Zod held on v3 for `@vee-validate/zod`.
+- Colour tokens adjusted for WCAG AA contrast (4.5:1): in light mode the blue, rose, orange,
+  green and teal accents, destructive, success and muted text are darker; in dark mode accent
+  buttons use dark text on a slightly lighter accent, and destructive is lighter.
+- Calendar events use a tinted background with body text instead of white text on the category
+  colour, and days of adjacent months are faded less.
+- Project changes to two vendored shadcn-vue components: `Slider` forwards its `aria-label`
+  to the thumbs, and `Table`'s scroll container is focusable.
+- The native smoke test and the accessibility scan share `scripts/lib/tauri-webdriver.ts`.
