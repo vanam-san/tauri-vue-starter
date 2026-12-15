@@ -1,7 +1,7 @@
 # Architecture
 
-Generated from the repository structure at commit `47e96b5` plus the uncommitted shared Android
-build workflow. Refresh when components or their relationships change.
+Generated from the repository structure at commit `132d83f`. Refresh when components or their
+relationships change.
 
 ```mermaid
 flowchart TB

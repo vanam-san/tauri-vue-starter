@@ -303,11 +303,9 @@ Committed in `6ea1ea5`.
   1024, 1440 (sidebar open and collapsed) and 1920 px: no overflow, no horizontal scroll. Both
   desktop dashboard screenshots were retaken with headless Edge at 1440×900. (Merged as PR #8; replaces the earlier "uncommitted" entry.)
 
-## Uncommitted working-tree changes (shared Android build workflow)
+## 132d83f30e92bea5ec5f4062213cfa2054e5d12a — ci: build Android on runners with Gradle caching and a debug APK artifact
 
-Not yet committed (branch `ci/android-build`, from `master` `47e96b5`); reconcile with commit IDs
-on the next refresh.
-
+- **Date:** 2026-12-15 08:04:14 +0530
 - **Changed paths:** `A` `.github/workflows/android-build.yml`; `M` `.github/workflows/ci.yml`,
   `.github/workflows/release.yml`; `M` `src/__tests__/phase5.test.ts`; `M` `CHANGELOG.md`,
   `doc/development.md`, `doc/architecture.md`, `doc/tech-stack.md`, `doc/technical-log.md`.
@@ -320,4 +318,19 @@ on the next refresh.
   2 s back-off; both properties and the 429 handling were confirmed in the Gradle 9.9.2
   distribution. The debug build drops Rust debug info through step-level
   `CARGO_PROFILE_DEV_*` variables. Workflow tests cover the shared jobs, passed secrets,
-  caching, retries and the debug-only Cargo options.
+  caching, retries and the debug-only Cargo options. Results: release dry run 49448803816
+  (on the branch) passed and produced Linux amd64, Windows x64, macOS x64 and aarch64, Android
+  arm64, checksum and release-notes artifacts; CI on the master push (run 49448892640) passed
+  every job, the Android debug APK in 5 min. The pull-request CI run (49448805715) failed once at
+  "Build debug APK" after about 11 minutes with no error in the log; the same tree passed on
+  master, so it is treated as flaky, not investigated. (Merged as PR #9 from `f98463c`; replaces
+  the earlier "uncommitted" entry.)
+
+## Uncommitted working-tree changes (documentation refresh)
+
+Not yet committed (branch `docs/refresh-after-android-ci`, from `master` `132d83f`); reconcile
+with commit IDs on the next refresh.
+
+- **Changed paths:** `M` `doc/technical-log.md`, `doc/architecture.md`.
+- **Description:** Reconciles the PR #9 entry with its commit ID and CI results and moves the
+  architecture header to `132d83f`. No code changes.
