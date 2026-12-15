@@ -385,7 +385,7 @@ Not yet committed (branch `fix/android-release-signing`, from `c498792`); reconc
 the next refresh.
 
 - **Changed paths:** `M` `.github/workflows/android-build.yml`, `.github/workflows/release.yml`;
-  `M` `src/__tests__/phase5.test.ts`; `M` `doc/development.md`, `doc/architecture.md`,
+  `M` `src/__tests__/phase5.test.ts`; `M` `CHANGELOG.md`, `doc/development.md`, `doc/architecture.md`,
   `doc/technical-log.md`.
 - **Description:** The v1.0.0 APK was published unsigned (no Android keystore secrets were set),
   and Android refuses to install an unsigned APK. `android-build.yml` gains a `require-signing`
