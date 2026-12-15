@@ -130,12 +130,18 @@ All notable changes are documented here. The format follows
     app at 1440 px and 375 px, in light and dark mode. Serious and critical findings fail it.
   - Empty state for Kanban columns; loading and error states for Settings → Storage.
 - Regression tests for error handling, the skip link, scan coverage and icon-button labels.
+- CI builds an installable Android arm64 debug APK on every pull request and push to `master`
+  and keeps it as a workflow artifact for 7 days. CI and the release build Android through one
+  shared workflow (`android-build.yml`). An optional `ANDROID_DEBUG_KEYSTORE_BASE64` secret keeps
+  the debug signing key the same between runs.
 
 ### Fixed
 
 - Dashboard: the Traffic sources legend no longer overflows its card on large screens with the
   sidebar open. The donut and legend now sit side by side only when the card itself is wide
   enough (container query), and stack otherwise. The desktop dashboard screenshots were retaken.
+- The Android release build no longer fails when Maven Central rate-limits the runner (HTTP 429):
+  Gradle's downloads are cached, and rate-limited requests are retried with a longer back-off.
 - Release workflow: the Android job no longer fails on a broken pipe from `yes` when accepting
   SDK licences, and the APK version check no longer reads `aapt2` output through `head`. Both
   failed under the runner's `pipefail` shell.

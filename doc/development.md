@@ -122,7 +122,8 @@ src-tauri/
 scripts/                version.ts, release-check.ts, release-manifest.ts, collect-bundles.ts,
                         smoke-native.ts, a11y-check.ts (+ a11y-allowlist.json), docker.ps1;
                         lib/ holds the tested naming/version rules and the WebDriver harness
-.github/workflows/      ci.yml (checks on every PR), release.yml (tag → draft release)
+.github/workflows/      ci.yml (checks + debug APK on every PR), release.yml (tag → draft release),
+                        android-build.yml (Android build shared by both)
 docker/                 toolchain image, Android toolchain + emulator image
 doc/                    architecture diagram, technical log, stack inventory, releases
 ```
@@ -156,15 +157,26 @@ commit SHA.
 
 - **CI (`ci.yml`):** on every pull request and push to `master`. It runs lint, typecheck, tests,
   build and `release:check`. On Linux, Windows and macOS it then runs clippy, `cargo test` and a
-  debug Tauri compile; `cargo fmt --check` runs on Linux.
+  debug Tauri compile; `cargo fmt --check` runs on Linux. It also builds an installable arm64
+  debug APK (see below).
+- **Android build (`android-build.yml`):** shared by CI and the release, so both build Android
+  the same way. It caches Gradle's downloads with `gradle/actions/setup-gradle` (GitHub's cache
+  only): runs on `master` save the cache, and pull requests and tags only read it. Gradle retries
+  rate-limited (HTTP 429) downloads up to 8 times, starting 2 seconds apart.
+- **Debug APK from CI:** open a CI run (Actions → CI), download the `android-arm64-debug-apk`
+  artifact and install `Tauri_Vue_UI_Template_<version>_arm64-v8a_debug.apk`, for example with
+  `adb install`. It is kept for 7 days. Its app ID ends in `.debug`, so it installs next to a
+  release build. It is for testing only: it has no Rust debug info and is signed with a debug
+  key. Without the optional `ANDROID_DEBUG_KEYSTORE_BASE64` secret every run has a new key, so
+  uninstall the previous CI build first (`adb uninstall dev.uitemplate.tauri.debug`).
 - **Release (`release.yml`):** to release, run `bun run version:<part>` (or
   `version:changelog` for the first release), merge the change, then push the tag:
   `git tag v1.0.0 && git push origin v1.0.0`. The workflow then:
   1. Validates the tag against `VERSION`, the changelog and earlier tags, and refuses if a
      release for the tag already exists.
   2. Builds Windows x64 (NSIS, MSI), macOS aarch64 and x64 (DMG), Linux amd64 (AppImage, deb,
-     rpm, on Ubuntu 22.04) and Android arm64 (APK, AAB). The APK's own versionName and
-     versionCode are checked with `aapt2`.
+     rpm, on Ubuntu 22.04) and Android arm64 (APK, AAB, through `android-build.yml`). The
+     APK's own versionName and versionCode are checked with `aapt2`.
   3. Collects the files under versioned names, applies the name gate and requires every
      platform. One failed target fails the whole release.
   4. Writes `SHA256SUMS.txt` and `release-manifest.json` from the real files.
@@ -172,6 +184,9 @@ commit SHA.
      publishes it on GitHub.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
+  You can start it on a branch to test workflow changes before merging
+  (`gh workflow run release.yml --ref <branch>`). Run one before tagging; a tag run reads the
+  Gradle cache that `master` saved.
 
 **Signing secrets** (repository → Settings → Secrets and variables → Actions). All are optional.
 Without them the packages are built unsigned and named `…_unsigned`. Linux packages are never
@@ -182,6 +197,27 @@ signed.
 | Windows (Authenticode) | `WINDOWS_CERTIFICATE` (base64 .pfx), `WINDOWS_CERTIFICATE_PASSWORD` |
 | macOS (signing + notarization) | `APPLE_CERTIFICATE` (base64 .p12), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific), `APPLE_TEAM_ID` |
 | Android | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` |
+| Android CI debug APK | `ANDROID_DEBUG_KEYSTORE_BASE64` (keeps one debug key, so CI APKs update in place) |
+
+An unsigned Android APK cannot be installed, so add the Android secrets before publishing a
+release. To create a release keystore and store it (keep the `.jks` file and passwords somewhere
+safe and out of the repository; losing them means you can no longer update the app):
+
+```bash
+keytool -genkeypair -v -keystore release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS --body release
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+The debug keystore must use Android's standard debug values (alias `androiddebugkey`,
+passwords `android`):
+
+```bash
+keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
+```
 
 ## Platform builds
 
@@ -189,8 +225,8 @@ signed.
 |---|---|
 | Linux (AppImage, deb, rpm) | Release bundles built in Docker; headless smoke test passes (debug binary) |
 | Android (APK, AAB) | arm64 release APK/AAB (unsigned) and x86_64 debug APK built in Docker; checked on the Android 17 emulator |
-| Windows (NSIS, MSI) | Built by the release workflow on `windows-latest`; not run yet |
-| macOS (DMG, .app) | Built by the release workflow on `macos-latest` (aarch64, and x64 cross-compiled); not run yet |
+| Windows (NSIS, MSI) | Built by the release workflow on `windows-latest` (passed in release dry runs); not run yet |
+| macOS (DMG, .app) | Built by the release workflow on `macos-latest` (aarch64, and x64 cross-compiled; passed in release dry runs); not run yet |
 
 ## Troubleshooting
 
@@ -207,8 +243,15 @@ signed.
 - **Which JDK:** the Android image and the release workflow use Temurin JDK 25, the current
   LTS. Gradle 9.9 also runs on JDK 27, but the Tauri CLI (2.13.1) warns that Java 27 is too new,
   and 27 is not an LTS release. To change it, update the `JDK_*` build args in
-  `docker/android.Dockerfile` and `JAVA_VERSION` in `release.yml` together (a test checks they
-  match).
+  `docker/android.Dockerfile` and `JAVA_VERSION` in `android-build.yml` together (a test checks
+  they match).
+- **The Android job fails with "Received status code 429 from server: Too Many Requests":**
+  Maven Central rate-limited the runner. Gradle already retried; re-run the failed job
+  (Actions → the run → Re-run failed jobs). Once a run on `master` has saved the Gradle cache,
+  later runs download far less.
+- **A CI debug APK won't install ("signatures do not match"):** each CI run signs with a new
+  debug key unless the `ANDROID_DEBUG_KEYSTORE_BASE64` secret is set. Uninstall the previous
+  build with `adb uninstall dev.uitemplate.tauri.debug`, or add the secret (see Releases).
 - **Gradle wrapper fails with "Connect timed out":** Java uses only the first address it
   resolves, and on some networks one GitHub CDN address is unreachable. Download
   `gradle-<version>-bin.zip` with curl, check it against the published `.sha256`, and place it

@@ -349,12 +349,14 @@ describe.runIf(runScripts)('scripts end to end', () => {
 describe('workflows', () => {
   const ci = read('.github/workflows/ci.yml')
   const release = read('.github/workflows/release.yml')
-  const both = ci + release
+  const android = read('.github/workflows/android-build.yml')
+  const both = ci + release + android
 
   it('use Bun only, with the pinned version and a frozen lockfile', () => {
     expect(both).not.toMatch(/\b(npm|npx|pnpm|yarn)\b|setup-node/)
     expect(ci.match(/bun-version-file: \.bun-version/g)?.length).toBe(2)
-    expect(release.match(/bun-version-file: \.bun-version/g)?.length).toBe(4)
+    expect(release.match(/bun-version-file: \.bun-version/g)?.length).toBe(3)
+    expect(android.match(/bun-version-file: \.bun-version/g)?.length).toBe(1)
     expect(both).not.toMatch(/bun install(?! --frozen-lockfile)/)
   })
 
@@ -366,13 +368,14 @@ describe('workflows', () => {
     expect(lines.filter((l) => /\|\s*head\b/.test(l))).toEqual([])
     expect(lines.filter((l) => /\|\s*grep\s+(-\w*q|--quiet)/.test(l))).toEqual([])
     expect(lines.filter((l) => /(^|[;&(]\s*)yes\s*\|/.test(l))).toEqual([])
-    expect(release).toContain('{ yes || true; } | "$sdkmanager" --licenses')
+    expect(android).toContain('{ yes || true; } | "$sdkmanager" --licenses')
   })
 
   it('pin every action to a full commit SHA', () => {
     const uses = [...both.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]!)
     expect(uses.length).toBeGreaterThan(10)
-    for (const u of uses) expect(u).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/)
+    // Third-party actions by SHA (owner/repo[/path]@sha); the shared workflow by local path.
+    for (const u of uses) expect(u).toMatch(/^([\w.-]+\/[\w.-]+(\/[\w.-]+)*@[0-9a-f]{40}|\.\/\.github\/workflows\/android-build\.yml)$/)
   })
 
   it('run every quality gate in CI', () => {
@@ -386,12 +389,13 @@ describe('workflows', () => {
     const docker = read('docker/toolchain.Dockerfile').match(/RUST_TOOLCHAIN=(\S+)/)![1]
     expect(ci).toContain(`RUST_TOOLCHAIN: ${docker}`)
     expect(release).toContain(`RUST_TOOLCHAIN: ${docker}`)
+    expect(android).toContain(`RUST_TOOLCHAIN: ${docker}`)
   })
 
   it('build Android with the same LTS JDK major as the Docker image', () => {
     const jdk = read('docker/android.Dockerfile').match(/JDK_RELEASE=(\d+)\./)![1]
     expect(jdk).toBe('25')
-    expect(release).toMatch(new RegExp(`JAVA_VERSION: '${jdk}'`))
+    expect(android).toMatch(new RegExp(`JAVA_VERSION: '${jdk}'`))
   })
 
   it('validate the tag, refuse existing releases and only create drafts', () => {
@@ -403,22 +407,97 @@ describe('workflows', () => {
   })
 
   it('build every required platform and gate the names before releasing', () => {
-    for (const target of ['x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu', '--target aarch64']) {
+    for (const target of ['x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu']) {
       expect(release).toContain(target)
     }
+    expect(android).toContain('android build --ci --apk --aab --target aarch64')
+    expect(android).toContain('--release --require "apk:arm64-v8a,aab:arm64-v8a"')
     expect(release).toContain('nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a')
     expect(release).toContain('sha256sum --check --strict SHA256SUMS.txt')
-    expect(release).toContain("versionCode='$expected_code'")
+    expect(android).toContain("versionCode='$expected_code'")
     expect(release).toMatch(/needs: \[validate, desktop, android\]/)
   })
 
   it('take signing material only from secrets and grant write access only to the publish job', () => {
-    expect(both).not.toMatch(/-----BEGIN|password:\s*['"]?\w/i)
+    expect(both).not.toMatch(/-----BEGIN|password:[ \t]*['"]?\w/i)
     for (const secret of ['WINDOWS_CERTIFICATE', 'APPLE_CERTIFICATE', 'APPLE_ID', 'ANDROID_KEYSTORE_BASE64', 'ANDROID_KEY_PASSWORD']) {
       expect(release).toContain(`secrets.${secret}`)
     }
     expect(release.match(/contents: write/g)?.length).toBe(1)
-    expect(release).toMatch(/^permissions:\n {2}contents: read/m)
-    expect(ci).toMatch(/^permissions:\n {2}contents: read/m)
+    expect(ci + android).not.toContain('contents: write')
+    for (const wf of [ci, release, android]) expect(wf).toMatch(/^permissions:\n {2}contents: read/m)
+  })
+})
+
+describe('shared Android build', () => {
+  const ci = read('.github/workflows/ci.yml')
+  const release = read('.github/workflows/release.yml')
+  const android = read('.github/workflows/android-build.yml')
+  // The text of one top-level job (two-space indent) up to the next job or the end.
+  const job = (wf: string, name: string) => {
+    const lines = wf.split('\n')
+    const start = lines.indexOf(`  ${name}:`)
+    if (start < 0) return ''
+    const end = lines.findIndex((l, i) => i > start && /^ {2}[\w-]+:$/.test(l))
+    return lines.slice(start, end < 0 ? undefined : end).join('\n')
+  }
+  const passedSecrets = (text: string) => [...text.matchAll(/^ {6}(\w+): \$\{\{ secrets\.(\w+) \}\}$/gm)].map((m) => [m[1], m[2]])
+
+  it('is used by the release with only the release signing secrets', () => {
+    const rel = job(release, 'android')
+    expect(rel).toContain('uses: ./.github/workflows/android-build.yml')
+    expect(rel).toContain('needs: validate')
+    expect(rel).toContain('debug: false')
+    // The publish job needs this job by its ID and downloads release-*-* artifacts.
+    expect(release).toMatch(/needs: \[validate, desktop, android\]/)
+    expect(rel).toContain('artifact-name: release-android-arm64')
+    expect(release).toContain('pattern: release-*-*')
+    const names = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+    expect(passedSecrets(rel)).toEqual(names.map((n) => [n, n]))
+  })
+
+  it('is used by CI for a debug APK with only the debug keystore secret', () => {
+    const c = job(ci, 'android')
+    expect(c).toContain('uses: ./.github/workflows/android-build.yml')
+    expect(c).toContain('debug: true')
+    expect(c).toContain('retention-days: 7')
+    expect(passedSecrets(c)).toEqual([['ANDROID_DEBUG_KEYSTORE_BASE64', 'ANDROID_DEBUG_KEYSTORE_BASE64']])
+    expect(android).toContain('android build --ci --debug --apk --target aarch64')
+    expect(android).toContain('release:manifest --check --require "apk:arm64-v8a"')
+  })
+
+  it('never passes every secret or defines its own concurrency group', () => {
+    expect(ci + release).not.toContain('secrets: inherit')
+    // A called workflow in its caller's concurrency group would wait for its caller.
+    expect(android).not.toMatch(/^concurrency:/m)
+    expect(android).toMatch(/^on:\n {2}workflow_call:/m)
+  })
+
+  it('caches Gradle with the GitHub cache only and retries rate-limited downloads', () => {
+    expect(android).toMatch(/uses: gradle\/actions\/setup-gradle@[0-9a-f]{40} # v\d/)
+    expect(android).toContain('cache-provider: basic')
+    // Gradle 9 treats HTTP 408 and 429 as transient and reads these system properties.
+    expect(android).toContain('systemProp.org.gradle.internal.repository.max.tentatives=8')
+    expect(android).toContain('systemProp.org.gradle.internal.repository.initial.backoff=2000')
+  })
+
+  it('strips Rust debug info only in the debug build step', () => {
+    const lines = android.split('\n')
+    const at = (s: string) => lines.findIndex((l) => l.includes(s))
+    const debugStep = at('name: Build debug APK (arm64)')
+    const releaseStep = at('name: Build release APK and AAB (arm64)')
+    expect(debugStep).toBeGreaterThan(0)
+    expect(releaseStep).toBeGreaterThan(debugStep)
+    for (const v of ['CARGO_PROFILE_DEV_DEBUG', 'CARGO_PROFILE_DEV_STRIP']) {
+      expect(android.match(new RegExp(`${v}:`, 'g'))?.length).toBe(1)
+      expect(at(`${v}:`)).toBeGreaterThan(debugStep)
+      expect(at(`${v}:`)).toBeLessThan(releaseStep)
+    }
+  })
+
+  it('signs debug builds with the optional debug keystore and release builds only from secrets', () => {
+    expect(android).toContain('"$HOME/.android/debug.keystore"')
+    expect(android).toContain("if: ${{ !inputs.debug && env.HAS_ANDROID_KEYSTORE == 'true' }}")
+    expect(android).not.toMatch(/-----BEGIN|password:[ \t]*['"]?\w/i)
   })
 })

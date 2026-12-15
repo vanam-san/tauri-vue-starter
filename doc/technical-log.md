@@ -289,11 +289,9 @@ Committed in `6ea1ea5`.
   drawer, UI Components) side by side, all from the same 3-button-navigation emulator run.
   (Merged as PR #7 from `bff9f27`; replaces the earlier "uncommitted" entry.)
 
-## Uncommitted working-tree changes (Traffic sources overflow)
+## 47e96b5c6c99bc98c8727f44370b53c5408ba1bc — fix(dashboard): keep the Traffic sources legend inside its card
 
-Not yet committed (branch `fix/traffic-sources-overflow`, from `master` `b63401c`); reconcile with
-commit IDs on the next refresh.
-
+- **Date:** 2026-12-15 07:44:47 +0530
 - **Changed paths:** `M` `src/components/dashboard/TrafficDonut.vue`;
   `M` `docs/screenshots/{dashboard-light,dashboard-dark}.png`; `M` `CHANGELOG.md`,
   `doc/technical-log.md`.
@@ -303,4 +301,23 @@ commit IDs on the next refresh.
   sit side by side only from the `@sm` container width (384 px) of the card itself and stack
   below that, and the legend list gets `min-w-0`. Verified in the browser preview at 375, 768,
   1024, 1440 (sidebar open and collapsed) and 1920 px: no overflow, no horizontal scroll. Both
-  desktop dashboard screenshots were retaken with headless Edge at 1440×900.
+  desktop dashboard screenshots were retaken with headless Edge at 1440×900. (Merged as PR #8; replaces the earlier "uncommitted" entry.)
+
+## Uncommitted working-tree changes (shared Android build workflow)
+
+Not yet committed (branch `ci/android-build`, from `master` `47e96b5`); reconcile with commit IDs
+on the next refresh.
+
+- **Changed paths:** `A` `.github/workflows/android-build.yml`; `M` `.github/workflows/ci.yml`,
+  `.github/workflows/release.yml`; `M` `src/__tests__/phase5.test.ts`; `M` `CHANGELOG.md`,
+  `doc/development.md`, `doc/architecture.md`, `doc/tech-stack.md`, `doc/technical-log.md`.
+- **Description:** Release dry run 49444007374 failed the Android job when Maven Central
+  answered HTTP 429 to Gradle. The Android steps move from `release.yml` into a reusable
+  workflow called by the release (release APK and AAB, only the four keystore secrets passed)
+  and by CI (an installable arm64 debug APK uploaded for 7 days, only the optional debug
+  keystore secret passed). It caches Gradle downloads with `gradle/actions/setup-gradle` v6.5.0
+  (`cache-provider: basic`) and raises Gradle's retries for HTTP 408/429 to 8 attempts from a
+  2 s back-off; both properties and the 429 handling were confirmed in the Gradle 9.9.2
+  distribution. The debug build drops Rust debug info through step-level
+  `CARGO_PROFILE_DEV_*` variables. Workflow tests cover the shared jobs, passed secrets,
+  caching, retries and the debug-only Cargo options.
