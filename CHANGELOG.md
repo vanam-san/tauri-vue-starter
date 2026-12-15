@@ -133,6 +133,9 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- Dashboard: the Traffic sources legend no longer overflows its card on large screens with the
+  sidebar open. The donut and legend now sit side by side only when the card itself is wide
+  enough (container query), and stack otherwise. The desktop dashboard screenshots were retaken.
 - Release workflow: the Android job no longer fails on a broken pipe from `yes` when accepting
   SDK licences, and the APK version check no longer reads `aapt2` output through `head`. Both
   failed under the runner's `pipefail` shell.
