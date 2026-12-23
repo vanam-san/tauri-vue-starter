@@ -35,7 +35,7 @@ const appVersion = __APP_VERSION__
           <SidebarMenuButton size="lg" as-child tooltip="Tauri Vue UI Template">
             <RouterLink to="/">
               <AppLogo :size="32" />
-              <div class="grid flex-1 text-left leading-tight">
+              <div class="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                 <span class="truncate font-semibold">UI Template</span>
                 <span class="text-muted-foreground truncate text-xs">Tauri + Vue template</span>
               </div>

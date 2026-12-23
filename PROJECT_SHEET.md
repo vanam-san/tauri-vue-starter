@@ -4,7 +4,7 @@ Status: in development. Phases 0–2 (foundation and UI showcase) are implemente
 
 | Field | Requirement |
 |---|---|
-| Product | Universal reusable application template and interactive UI showcase |
+| Product | Lean, reusable starter template with an interactive UI showcase |
 | Initial version | 1.0.0 |
 | Platforms | Windows, macOS, Linux, Android |
 | Runtime / package manager | Bun |
@@ -17,7 +17,7 @@ Status: in development. Phases 0–2 (foundation and UI showcase) are implemente
 
 ## Scope and boundaries
 
-One shared frontend; adaptive desktop/mobile layouts; real native operations with least privilege. Authentication and chat are local demonstrations, not production services. Basic map demo requires no paid key; external tiles may require connectivity. No remote backend required for core features. Licensed under MIT (see [LICENSE](LICENSE)). The application identifier `dev.uitemplate.tauri` is a template placeholder; change it before distributing your own app.
+One shared frontend; adaptive desktop/mobile layouts; real native operations with least privilege. Authentication is a local demonstration, not a production service. The template is a starter: it keeps one good example of each building block rather than full sample applications. No remote backend required for core features. Licensed under MIT (see [LICENSE](LICENSE)). The application identifier `dev.uitemplate.tauri` is a template placeholder; change it before distributing your own app.
 
 ## 5. Application Navigation and Pages
 
@@ -30,14 +30,12 @@ Create a visually rich dashboard featuring:
 - Revenue statistics.
 - User statistics.
 - Activity statistics.
-- Performance cards.
 - Line charts.
 - Bar charts.
 - Area charts.
 - Donut charts.
 - Recent transactions.
 - Recent activities.
-- Progress indicators.
 - Date range filters.
 - Quick actions.
 
@@ -49,23 +47,10 @@ Build individual demonstration pages for:
 
 - Line chart.
 - Area chart.
-- Stacked area chart.
 - Bar chart.
-- Grouped bar chart.
-- Stacked bar chart.
-- Horizontal bar chart.
-- Pie chart.
 - Donut chart.
 - Radar chart.
-- Scatter chart.
-- Bubble chart.
 - Heatmap.
-- Treemap.
-- Funnel chart.
-- Gauge chart.
-- Candlestick chart.
-- Calendar heatmap.
-- Geographic visualization where supported.
 
 Each page should demonstrate:
 
@@ -181,90 +166,7 @@ Implement:
 
 Show validation errors, success states, loading states, and disabled states.
 
-### F. Calendar
-
-Implement:
-
-- Monthly view.
-- Weekly view.
-- Daily view.
-- Event creation.
-- Event editing.
-- Event deletion.
-- Event filtering.
-
-### G. Kanban Board
-
-Implement:
-
-- Multiple columns.
-- Drag and drop.
-- Task creation.
-- Task editing.
-- Task deletion.
-- Priority labels.
-- Due dates.
-- Assignees.
-- Persistence.
-
-### H. Chat Interface
-
-Create a functional local demonstration featuring:
-
-- Conversation list.
-- Chat messages.
-- Message composer.
-- Search.
-- Attachments UI.
-- Empty state.
-- Responsive layout.
-
-No external messaging service is required.
-
-### I. File Manager
-
-Demonstrate:
-
-- Folder navigation.
-- File listing.
-- File details.
-- File previews where supported.
-- Upload and download.
-- Search.
-- Sorting.
-- Context menus.
-
-Include both demo mode and actual native file-system integration.
-
-### J. Media Gallery
-
-Implement:
-
-- Image gallery.
-- Grid and list layouts.
-- Image preview dialog.
-- Image lightbox.
-- Video preview.
-- Filtering.
-- Search.
-
-### K. Editors
-
-Implement:
-
-- Rich text editor.
-- Markdown editor.
-- Code editor or syntax-highlighted editor.
-- Live preview.
-- Copy functionality.
-
-### L. Maps
-
-Implement an interactive map demonstration using an appropriate mapping library.
-
-Use sample locations and markers. Do not require a paid API key for the basic demo.
-
-### M. Authentication Showcase
+### F. Authentication Showcase
 
 Implement demo-only:
 
@@ -277,7 +179,7 @@ Implement demo-only:
 
 Clearly identify these as demonstration authentication, not production identity management.
 
-### N. Settings
+### G. Settings
 
 Create complete settings pages:
 
@@ -291,7 +193,7 @@ Create complete settings pages:
 - About.
 - Developer settings.
 
-### O. Native Tauri Playground
+### H. Native Tauri Playground
 
 This is a major part of the template.
 

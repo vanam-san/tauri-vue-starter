@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import OptionSelect from '@/components/forms/OptionSelect.vue'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Toggle } from '@/components/ui/toggle'
@@ -31,12 +31,7 @@ function toggleSeries(id: string, name: string, on: boolean) {
 
       <div v-else-if="control.type === 'select'" class="space-y-1.5">
         <Label class="font-normal">{{ control.label }}</Label>
-        <Select :model-value="String(values[control.id])" @update:model-value="set(control.id, String($event))">
-          <SelectTrigger class="w-full" :aria-label="control.label"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="o in control.options" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
-          </SelectContent>
-        </Select>
+        <OptionSelect :model-value="String(values[control.id])" :options="control.options" class="w-full" :aria-label="control.label" @update:model-value="set(control.id, String($event))" />
       </div>
 
       <div v-else-if="control.type === 'slider'" class="space-y-2">

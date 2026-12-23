@@ -5,12 +5,11 @@
 # under versioned names, compute SHA256 checksums and the JSON manifest from the
 # real files, and create a DRAFT GitHub release. A maintainer reviews and publishes
 # the draft. Any failed target fails the run; nothing partial is released.
-# macOS is currently paused (no GitHub runner capacity); see the desktop matrix.
 #
 # Run it by hand (workflow_dispatch) for a dry run: the same builds and checks, with
 # the packages uploaded as workflow artifacts and no release created.
 #
-# Signing is taken only from repository secrets (see README → Releases). Desktop signing
+# Signing is taken only from repository secrets (see doc/development.md → Releases). Desktop signing
 # is optional: packages built without credentials are named `…_unsigned`. Android signing
 # is required for a real release (an unsigned APK cannot be installed), not for a dry run.
 name: Release
@@ -125,20 +124,16 @@ jobs:
             target: x86_64-pc-windows-msvc
             bundles: nsis,msi
             require: nsis:x64,msi:x64
-          # macOS paused: GitHub-hosted macOS runners were repeatedly unavailable, so the
-          # release could not finish. To restore it, uncomment both entries and add
-          # dmg:aarch64,dmg:x64 back to --require in the publish job. The macOS signing
-          # step below is unchanged and only runs on a macOS runner.
-          # - name: macos-aarch64
-          #   os: macos-latest
-          #   target: aarch64-apple-darwin
-          #   bundles: app,dmg
-          #   require: dmg:aarch64
-          # - name: macos-x64
-          #   os: macos-latest # Apple Silicon runner, cross-compiling for Intel
-          #   target: x86_64-apple-darwin
-          #   bundles: app,dmg
-          #   require: dmg:x64
+          - name: macos-aarch64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: app,dmg
+            require: dmg:aarch64
+          - name: macos-x64
+            os: macos-latest # Apple Silicon runner, cross-compiling for Intel
+            target: x86_64-apple-darwin
+            bundles: app,dmg
+            require: dmg:x64
           - name: linux-amd64
             os: ubuntu-22.04 # older glibc, so the AppImage runs on more distributions
             target: x86_64-unknown-linux-gnu
@@ -277,8 +272,7 @@ jobs:
           merge-multiple: true
       - name: Name gate, checksums and manifest
         run: |
-          # With macOS: nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a
-          args=(--release --require "nsis:x64,msi:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
+          args=(--release --require "nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
           if [ -n "$RELEASE_TAG" ]; then args+=(--tag "$RELEASE_TAG"); fi
           bun run release:manifest "${args[@]}"
           (cd dist-artifacts && sha256sum --check --strict SHA256SUMS.txt)

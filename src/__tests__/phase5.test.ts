@@ -516,9 +516,7 @@ describe('workflows', () => {
     for (const cmd of ['bun run lint', 'bun run typecheck', 'bun run test', 'bun run build', 'cargo fmt', 'cargo clippy', '-D warnings', 'cargo test', 'tauri build']) {
       expect(ci).toContain(cmd)
     }
-    // macOS is paused (no GitHub runner capacity) and kept as a comment to restore.
-    expect(ci).toMatch(/^ {8}os: \[ubuntu-24\.04, windows-latest\]$/m)
-    expect(ci).toMatch(/^ {8}# os: \[ubuntu-24\.04, windows-latest, macos-latest\]$/m)
+    expect(ci).toMatch(/^ {8}os: \[ubuntu-24\.04, windows-latest, macos-latest\]$/m)
   })
 
   it('keep the Rust toolchain in step with the Docker image', () => {
@@ -543,18 +541,12 @@ describe('workflows', () => {
   })
 
   it('build every required platform and gate the names before releasing', () => {
-    for (const target of ['x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu']) {
+    for (const target of ['x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu']) {
       expect(release).toMatch(new RegExp(`^ {12}target: ${target}$`, 'm'))
-    }
-    // macOS is paused: both targets stay in the file as comments, ready to restore.
-    for (const target of ['aarch64-apple-darwin', 'x86_64-apple-darwin']) {
-      expect(release).toMatch(new RegExp(`^ {10}# {3}target: ${target}$`, 'm'))
-      expect(release).not.toMatch(new RegExp(`^ {12}target: ${target}$`, 'm'))
     }
     expect(android).toContain('android build --ci --apk --aab --target aarch64')
     expect(android).toContain('--release --require "apk:arm64-v8a,aab:arm64-v8a"')
-    expect(release).toContain('args=(--release --require "nsis:x64,msi:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")')
-    expect(release).toContain('# With macOS: nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a')
+    expect(release).toContain('args=(--release --require "nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")')
     expect(release).toContain('sha256sum --check --strict SHA256SUMS.txt')
     expect(android).toContain("versionCode='$expected_code'")
     expect(release).toMatch(/needs: \[validate, desktop, android\]/)

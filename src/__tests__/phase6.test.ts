@@ -405,7 +405,7 @@ describe('scan findings stay fixed', () => {
   })
 
   it('hidden file inputs are not nested in other controls and stay out of the tab order', () => {
-    for (const file of ['src/components/forms/FileDropzone.vue', 'src/pages/files/FilesPage.vue', 'src/pages/chat/ChatPage.vue']) {
+    for (const file of ['src/components/forms/FileDropzone.vue']) {
       const input = /<input[^>]*type="file"[^>]*>/.exec(read(file))?.[0] ?? ''
       expect(input, file).toContain('class="hidden"')
       expect(input, file).toMatch(/aria-label="/)
@@ -416,7 +416,7 @@ describe('scan findings stay fixed', () => {
   })
 
   it('scrollable text regions can be reached with the keyboard', () => {
-    for (const file of ['src/components/native/LogsCard.vue', 'src/components/native/FileDialogsCard.vue', 'src/components/files/DeviceFileBrowser.vue', 'src/pages/files/FilesPage.vue', 'src/pages/forms/FormsPage.vue']) {
+    for (const file of ['src/components/native/LogsCard.vue', 'src/components/native/FileDialogsCard.vue', 'src/pages/forms/FormsPage.vue']) {
       for (const pre of read(file).match(/<pre\b[^>]*>/g) ?? []) {
         if (!pre.includes('overflow-auto')) continue
         expect(pre, file).toContain('tabindex="0"')

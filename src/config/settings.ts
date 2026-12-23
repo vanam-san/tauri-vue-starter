@@ -13,7 +13,6 @@ export const START_PAGES = [
   { path: '/', label: 'Dashboard' },
   { path: '/components', label: 'UI Components' },
   { path: '/charts', label: 'Charts' },
-  { path: '/kanban', label: 'Kanban' },
   { path: '/native', label: 'Native Playground' },
 ] as const
 

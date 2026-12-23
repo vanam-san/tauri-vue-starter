@@ -21,7 +21,7 @@ import { isTauri } from '@/composables/usePlatform'
     <p v-if="!isTauri()" role="status" class="border-warning/40 bg-warning/10 rounded-lg border border-dashed px-4 py-3 text-sm">
       This is the browser preview. Native features run in the desktop or Android app (<code>bun run tauri dev</code>); cards with a browser fallback still work here.
     </p>
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 @xl/main:grid-cols-2">
       <SystemInfoCard />
       <ClipboardNotifyCard />
       <SqliteNotesCard />

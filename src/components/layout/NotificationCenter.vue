@@ -2,7 +2,6 @@
 import { BellIcon, BellOffIcon, CheckCheckIcon, CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useNotificationsStore, type NotificationKind } from '@/stores/notifications'
 import { formatRelativeTime } from '@/utils/time'
 
@@ -57,7 +56,7 @@ const icons: Record<NotificationKind, { icon: unknown; class: string }> = {
         <Button variant="outline" size="sm" @click="store.resetDemo()">Restore demo notifications</Button>
       </div>
 
-      <ScrollArea v-else class="max-h-96">
+      <div v-else class="scrollbar-thin max-h-96 overflow-y-auto overscroll-contain">
         <ul class="divide-y">
           <li
             v-for="n in store.items"
@@ -85,7 +84,7 @@ const icons: Record<NotificationKind, { icon: unknown; class: string }> = {
             </Button>
           </li>
         </ul>
-      </ScrollArea>
+      </div>
 
       <div v-if="store.items.length" class="border-t p-2">
         <Button variant="ghost" size="sm" class="w-full" @click="store.clear()">Clear all</Button>

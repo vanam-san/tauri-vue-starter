@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import OptionSelect from '@/components/forms/OptionSelect.vue'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { LOCALES, type LocaleId } from '@/config/settings'
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format'
@@ -32,10 +32,7 @@ const weekStart = computed({
       <CardContent class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <Label for="locale">Format locale</Label>
-          <Select :model-value="store.settings.locale" @update:model-value="(v) => (store.settings.locale = v as LocaleId)">
-            <SelectTrigger id="locale" class="w-60"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem v-for="l in LOCALES" :key="l.id" :value="l.id">{{ l.label }}</SelectItem></SelectContent>
-          </Select>
+          <OptionSelect id="locale" :model-value="store.settings.locale" :options="LOCALES.map((l) => ({ value: l.id, label: l.label }))" class="w-60" @update:model-value="(v) => (store.settings.locale = v as LocaleId)" />
         </div>
         <div class="flex flex-wrap items-center justify-between gap-4">
           <Label>Week starts on</Label>

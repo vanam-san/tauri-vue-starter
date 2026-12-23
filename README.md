@@ -1,127 +1,150 @@
 # Tauri Vue UI Template
 
-A cross-platform (Windows, macOS, Linux, Android) UI showcase and reusable application template
-built with **Tauri 2, Rust, Vue 3, TypeScript, Vite, Tailwind CSS 4 and shadcn-vue**, using
-**Bun** as the only JavaScript runtime, package manager and script runner.
+A starter for building one app that runs on **Windows, macOS, Linux and Android**. It comes with
+layouts, themes, UI components, a local SQLite database and a release pipeline, so you can start
+with your own screens.
 
-> **Status:** Phases 0–6 are complete (foundation, showcase, native integration, packaging,
-> release pipeline, quality pass). Windows, Linux and Android packages are built by the release
-> workflow. macOS builds are paused because GitHub's macOS runners were unavailable; v1.0.0 has
-> the last macOS (Intel) build.
-
-## Screenshots
-
-### Desktop
-
-The desktop screenshots come from the browser preview, which shows the same UI as the native app.
+Built with Tauri 2, Rust, Vue 3, TypeScript, Tailwind CSS 4 and shadcn-vue. **Bun** is the only
+JavaScript tool you need; Node.js and npm are not used.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-light.png" alt="Dashboard in light mode with metric cards, a revenue chart and traffic sources" width="49%">
   <img src="docs/screenshots/dashboard-dark.png" alt="The same dashboard in dark mode" width="49%">
-  <br>
-  <em>Dashboard in light and dark mode</em>
 </p>
-
-<p align="center">
-  <img src="docs/screenshots/charts.png" alt="Candlestick chart with moving averages, a zoom slider and a controls panel" width="49%">
-  <img src="docs/screenshots/calendar.png" alt="Month view of the calendar with colour-coded event categories" width="49%">
-  <br>
-  <em>Charts and Calendar</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/kanban.png" alt="Kanban board with Backlog, To do, In progress and Done columns" width="75%">
-  <br>
-  <em>Kanban board</em>
-</p>
-
-### Android
-
-The Android screenshots come from the Android app running on the Android 17 emulator.
-
-<p align="center">
-  <img src="docs/screenshots/android-dashboard.png" alt="Dashboard in the Android app with the top app bar and bottom navigation" width="30%">
-  <img src="docs/screenshots/android-drawer.png" alt="Navigation drawer open in the Android app, listing every section" width="30%">
-  <img src="docs/screenshots/android-components.png" alt="UI Components page in the Android app with the bottom navigation bar" width="30%">
-  <br>
-  <em>Dashboard, navigation drawer and UI Components</em>
-</p>
-
-## Features
-
-- **Adaptive layouts.** On desktop there is a collapsible sidebar (Ctrl+B), breadcrumbs, a
-  command palette (Ctrl/Cmd+K), a notification center and a profile menu. On mobile there is
-  a top app bar, a drawer and bottom navigation with safe-area insets.
-- **Themes.** Light, dark and system modes, 8 accent colours and an adjustable radius, all
-  built on CSS design tokens and applied before first paint.
-- **Showcase sections** with seeded, resettable demo data: Dashboard, 19 ECharts demos with
-  PNG/SVG export, UI Components, Data Tables (TanStack), Forms (VeeValidate + Zod), Calendar
-  (FullCalendar), Kanban, Chat, File Manager, Media Gallery, Editors (Tiptap, Markdown,
-  CodeMirror), Maps (Leaflet) and demo-only Authentication flows.
-- **Persistence.** The app uses local SQLite with migrations and parameterized queries, and
-  works offline. The browser preview uses localStorage instead.
-- **Native Playground.** Dialogs, sandboxed files, clipboard, notifications, SQLite CRUD,
-  logging and network status run on desktop and Android. Window controls, the tray and a
-  global shortcut are desktop only and hidden on Android.
-- **Settings.** General, appearance, language, database, storage, a developer log viewer, and
-  version and build information read from Rust.
-- **Quality.** Global error handling with a page error boundary, a "Skip to content" link,
-  WCAG AA colour tokens, an axe-core scan of every route, and tests with Vitest and `cargo test`.
 
 ## Quick start
 
-**Docker (no host toolchain):** needs Docker Desktop with the Linux engine. It builds and checks
-the frontend and the Linux app.
+### 1. Get the code
 
-```powershell
-./scripts/docker.ps1 -Build                  # build the toolchain image
-./scripts/docker.ps1 bun install
-./scripts/docker.ps1 -Ports bun run dev      # http://localhost:1420
+```bash
+git clone https://github.com/vanam-san/tauri-vue-starter.git
+cd tauri-vue-starter
 ```
 
-**Native host:** needs Bun ≥ 1.4.5 (pinned in `.bun-version`), Rust 1.100.1 (minimum 1.92) and the
-[Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. Use it to open a
-native window on Windows or macOS, or to build their installers.
+### 2. Run it
+
+Choose one option.
+
+**Option A: on your computer.** Pick this to open the app in its own window. Install
+[Bun](https://bun.sh) 1.4.5 or newer, Rust 1.92 or newer, and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system. Then run:
 
 ```bash
 bun install
-bun run dev          # browser preview at http://localhost:1420
-bun run tauri dev    # native window
-bun run tauri build  # installers for the current OS
+bun run tauri dev    # opens the app window
 ```
 
-**Checks** (prefix with `./scripts/docker.ps1` to run them in Docker):
+To see it in a browser instead, run `bun run dev` and open <http://localhost:1420>.
+
+**Option B: in Docker.** Pick this to avoid installing anything except Docker. You see the app in a
+browser, where native features such as file dialogs are not available.
 
 ```bash
-bun run lint && bun run typecheck && bun run test && bun run build
-cargo fmt --manifest-path src-tauri/Cargo.toml --check
+docker compose build dev
+docker compose run --rm dev bun install
+docker compose run --rm --service-ports dev bun run dev
+```
+
+Then open <http://localhost:1420>.
+
+### 3. Build an installer
+
+```bash
+bun run tauri build
+```
+
+This builds for the system you are on. For Android, see the
+[development guide](doc/development.md#android).
+
+## What's included
+
+| Section | What it shows |
+|---|---|
+| Dashboard | Metric cards, charts, recent activity and a date filter |
+| Charts | Line, area, bar, donut, radar and heatmap, with PNG and SVG export |
+| UI Components | Buttons, form controls, display components and overlays |
+| Data Tables | Sorting, filtering, paging, editing and CSV export |
+| Forms | Validation, conditional fields and dynamic rows |
+| Authentication | Sign-in, registration and profile screens (demo only, not secure) |
+| Native Playground | Files, clipboard, notifications, SQLite, logs, window and tray |
+| Settings | Theme, language format, storage and app information |
+
+- **Fits every screen.** Phones get bottom navigation, tablets get two columns, and desktops get a
+  full sidebar.
+- **Feels native on Android.** Dropdowns and date fields open the system pickers.
+- **Works offline.** Data stays in a local SQLite database.
+- **Themes.** Light, dark and system modes with 8 accent colours.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/charts.png" alt="Line chart page with a controls panel" width="49%">
+  <img src="docs/screenshots/tables.png" alt="Customer table with search, a status filter and paging" width="49%">
+  <br>
+  <em>Charts and data tables on desktop</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-tablet.png" alt="Dashboard in two columns on a tablet, with the sidebar collapsed to icons" width="50%">
+  <br>
+  <em>Two columns on a tablet</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/android-dashboard.png" alt="Dashboard in the Android app with bottom navigation" width="30%">
+  <img src="docs/screenshots/android-drawer.png" alt="Navigation drawer in the Android app, listing every section" width="30%">
+  <img src="docs/screenshots/android-picker.png" alt="Android's system picker, opened from a dropdown in the app" width="30%">
+  <br>
+  <em>Android: dashboard, navigation drawer and the system picker</em>
+</p>
+
+## Make it your own
+
+1. **Rename the app.** In `src-tauri/tauri.conf.json`, change `productName`, the window `title` and
+   `identifier` (`dev.uitemplate.tauri` is a placeholder). If you build for Android, regenerate its
+   project afterwards; the [development guide](doc/development.md#android) explains how.
+2. **Add a section.** Create a page in `src/pages/`, list it in `src/config/navigation.ts`, and
+   connect the two in `src/router/pages.ts`. The menus, routes and search update themselves.
+3. **Remove a section.** Delete its entries from those two files, then delete its page.
+
+| Folder | What's in it |
+|---|---|
+| `src/pages/` | The screens |
+| `src/components/` | Reusable parts; `ui/` holds the shadcn-vue components |
+| `src/config/` | Navigation, theme and settings options |
+| `src-tauri/` | The Rust side: commands, database and permissions |
+| `scripts/` | Version, release and test scripts |
+
+## Check your changes
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run build
+```
+
+If you changed Rust code, also run:
+
+```bash
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Node.js, npm, pnpm and yarn are not used. `bunfig.toml` runs package binaries under Bun.
+With Docker, put `docker compose run --rm dev` in front of each command.
 
-## Documentation
+## Learn more
 
-- [Development guide](doc/development.md): every command, Android builds and signing, release
-  file names, versioning, the release workflow, platform status and troubleshooting.
-- [Architecture](doc/architecture.md), [technology stack](doc/tech-stack.md),
-  [technical log](doc/technical-log.md) and [releases](doc/releases.md).
-- [CHANGELOG.md](CHANGELOG.md) and [PROJECT_SHEET.md](PROJECT_SHEET.md) (showcase scope).
+- [Development guide](doc/development.md): all commands, Android, signing, releases and
+  troubleshooting
+- [Architecture](doc/architecture.md) and [technology stack](doc/tech-stack.md)
+- [Changelog](CHANGELOG.md) and [releases](doc/releases.md)
+- [Contributing](CONTRIBUTING.md), [getting help](SUPPORT.md) and [security](SECURITY.md)
 
-**Layout:** the frontend is in `src/` (components, layouts, pages, router, Pinia stores,
-services). The Rust backend is in `src-tauri/` (commands, database and migrations,
-capabilities, and the generated Android project in `gen/android/`). Version, release and test
-scripts are in `scripts/`, and the Docker toolchains are in `docker/`.
-
-## Contributing
-
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and commit
-conventions. [AGENTS.md](AGENTS.md) summarises the project rules for AI agents and humans alike.
-See also the [Code of Conduct](CODE_OF_CONDUCT.md), [Security policy](SECURITY.md) and
-[Getting help](SUPPORT.md).
+The larger example sections (Calendar, Kanban, Chat, File Manager, Media, Editors and Maps) were
+removed to keep the starter small. You can still find them in
+[v1.1.0](https://github.com/vanam-san/tauri-vue-starter/tree/v1.1.0).
 
 ## License
 
-[MIT](LICENSE). The app identifier `dev.uitemplate.tauri` is a template placeholder. Change it in
-`src-tauri/tauri.conf.json` before you distribute an app built from this template.
+[MIT](LICENSE)

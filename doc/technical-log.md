@@ -433,11 +433,10 @@ Committed in `6ea1ea5`.
   release; both macOS jobs never got a runner, and v1.1.0 was published from the other builds
   (see `doc/releases.md`).
 
-## Uncommitted working-tree changes (pause macOS builds)
+## 3fed3e770fa01a6feab46fde0a7d2c5766cea282 — ci: pause macOS builds until GitHub runners are available
 
-Not yet committed (branch `ci/pause-macos`, from `master` `01c556d`); reconcile with commit IDs
-on the next refresh.
-
+- **Date:** 2026-12-15 22:10:41 +0530
+- **Scope:** 9 files changed, all modified (`M`). Merged as PR #15.
 - **Changed paths:** `M` `.github/workflows/ci.yml`, `.github/workflows/release.yml`; `M`
   `src/__tests__/phase5.test.ts`; `M` `CHANGELOG.md`, `README.md`, `doc/development.md`,
   `doc/architecture.md`, `doc/releases.md`, `doc/technical-log.md`.
@@ -448,3 +447,30 @@ on the next refresh.
   matrix, and `dmg:aarch64,dmg:x64` in the publish job's `--require` list. Each keeps its
   original line as a comment for restoring. The macOS signing step and Apple secrets are
   unchanged. Tests check both the active matrices and the commented-out lines.
+
+## Uncommitted working-tree changes (lean starter)
+
+Not yet committed (branch `feat/lean-starter`, from `master` `3fed3e7`); reconcile with the commit
+ID on the next refresh.
+
+- **Changed paths:**
+  - `D` `src/pages/{calendar,kanban,chat,files,media,editors,maps}/**`,
+    `src/components/{editors,files}/**`, `src/data/{calendar,kanban,chat,files,media,locations}.ts`,
+    `src/lib/{markdown,worldMap}.ts`, `src/types/editors.ts`,
+    `docs/screenshots/{calendar,kanban,android-components}.png`
+  - `A` `src/components/forms/OptionSelect.vue`, `src/__tests__/controls.test.ts`,
+    `docs/screenshots/{tables,dashboard-tablet,android-picker}.png`
+  - `M` layouts, navigation, router, settings, chart data and registry, `DatePicker`, dashboard,
+    chart, form, table, native, component and settings pages; `package.json`, `bun.lock`,
+    `src-tauri/tauri.conf.json`; `ci.yml`, `release.yml`; tests; `scripts/a11y-allowlist.json`;
+    the remaining screenshots; README, CHANGELOG, PROJECT_SHEET, AGENTS, CONTRIBUTING, SECURITY
+    and `doc/`
+- **Description:** Reduces the template to a starter: 15 sections become 8 and 19 charts become 6,
+  the dashboard loses its service performance cards, and the packages only the removed parts used
+  are dropped (FullCalendar, Tiptap, CodeMirror, Leaflet, markdown-it, DOMPurify and others). The
+  OpenStreetMap origin leaves the content security policy. Page grids switch to two columns by
+  container width (576 px), and the sidebar starts as an icon rail from 768 to 1023 px. On Android
+  and touch-first devices, dropdowns and single dates use the system pickers. The notification list
+  and mobile drawer use plain touch scrolling, which fixes a list that was cut off without
+  scrolling. In-page section links scroll to their section, and the header stays in place. macOS returns to the CI and release matrices. The README is rewritten as a step-by-step
+  guide with new screenshots.

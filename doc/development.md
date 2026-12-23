@@ -177,9 +177,9 @@ Workflows live in `.github/workflows/`. They use Bun only, and every action is p
 commit SHA.
 
 - **CI (`ci.yml`):** on every pull request and push to `master`. It runs lint, typecheck, tests,
-  build and `release:check`. On Linux and Windows it then runs clippy, `cargo test` and a
+  build and `release:check`. On Linux, Windows and macOS it then runs clippy, `cargo test` and a
   debug Tauri compile; `cargo fmt --check` runs on Linux. It also builds an installable arm64
-  debug APK (see below). macOS is paused (see "macOS paused" below).
+  debug APK (see below).
 - **Android build (`android-build.yml`):** shared by CI and the release, so both build Android
   the same way. It caches Gradle's downloads with `gradle/actions/setup-gradle` (GitHub's cache
   only): runs on `master` save the cache, and pull requests and tags only read it. Gradle retries
@@ -220,11 +220,9 @@ commit SHA.
      with their signing status, and a link to the diff since the previous release tag.
   6. Creates a **draft** GitHub release with those notes. A maintainer reviews it and publishes
      it on GitHub.
-- **macOS paused:** GitHub-hosted macOS runners were repeatedly unavailable (jobs were cancelled
-  without ever getting a runner), so the macOS jobs are commented out in `ci.yml` (native matrix)
-  and `release.yml` (desktop matrix), and `dmg:aarch64,dmg:x64` is out of the publish job's
-  `--require` list. To restore macOS, uncomment those entries and put the DMGs back in
-  `--require`; the original lines are kept as comments next to them.
+- **macOS runners:** GitHub's hosted macOS runners were unavailable for v1.0.0 and v1.1.0, and a job
+  that never gets a runner blocks the release. If that happens, re-run the failed jobs from the
+  workflow run's page (**Re-run failed jobs**); the finished builds are kept.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
   Without the Android signing secrets it still builds, with the APK and AAB marked `_unsigned`.
@@ -270,7 +268,7 @@ base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
 | Linux (AppImage, deb, rpm) | Release bundles built in Docker; headless smoke test passes (debug binary) |
 | Android (APK, AAB) | arm64 release APK/AAB (unsigned) and x86_64 debug APK built in Docker; checked on the Android 17 emulator |
 | Windows (NSIS, MSI) | Built by the release workflow on `windows-latest`; shipped in v1.0.0 and v1.1.0 |
-| macOS (DMG, .app) | Paused: no GitHub macOS runner capacity. v1.0.0 shipped an x64 DMG; v1.1.0 has no macOS build |
+| macOS (DMG, .app) | Built by the release workflow on `macos-latest` (Apple Silicon and Intel). v1.0.0 shipped an x64 DMG; v1.1.0 has no macOS build because no runner was available |
 
 ## Troubleshooting
 
@@ -280,8 +278,6 @@ base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
   `CHANGELOG.md` is empty, or the version files disagree (`bun run release:check` shows which).
 - **Data looks reset or a save failed:** open Settings → Database. It shows whether SQLite or the
   localStorage fallback is in use, along with any storage error.
-- **A picked folder shows "Folder unavailable":** the folder was moved or deleted, or access was
-  revoked. Forget it and pick it again.
 - **The tray icon is missing on Linux:** your desktop may have no StatusNotifier/AppIndicator
   host. The app still runs; use the window controls instead.
 - **Which JDK:** the Android image and the release workflow use Temurin JDK 25, the current

@@ -56,7 +56,7 @@ When documents conflict, the mandatory Bun rules below win; report any unresolve
 - Tauri capabilities follow least privilege. Desktop-only features must be gated so they never
   crash on Android, and must still degrade gracefully in a plain browser preview.
 - SQLite access uses migrations and parameterized queries only. Core features work offline.
-- Demo-only features (authentication, chat, simulated integrations) must be clearly labelled.
+- Demo-only features (authentication, simulated integrations) must be clearly labelled.
 
 ## Quality bar
 

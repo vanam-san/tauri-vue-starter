@@ -7,8 +7,8 @@ import { buildRoutes } from '@/router/routes'
 const router = () => createRouter({ history: createMemoryHistory(), routes: buildRoutes() })
 
 describe('navigation config', () => {
-  it('covers all 15 showcase sections from the project sheet', () => {
-    expect(NAV_SECTIONS).toHaveLength(15)
+  it('covers all 8 showcase sections from the project sheet', () => {
+    expect(NAV_SECTIONS).toHaveLength(8)
   })
 
   it('has unique section ids, paths and child slugs', () => {
@@ -21,13 +21,13 @@ describe('navigation config', () => {
     }
   })
 
-  it('lists all 19 chart types', () => {
-    expect(NAV_SECTIONS.find((s) => s.id === 'charts')?.children).toHaveLength(19)
+  it('lists all 6 chart types', () => {
+    expect(NAV_SECTIONS.find((s) => s.id === 'charts')?.children).toHaveLength(6)
   })
 })
 
 describe('router', () => {
-  // Pushing a route loads its real page module (ECharts, FullCalendar, Tiptap…), so allow more time.
+  // Pushing a route loads its real page module (ECharts, TanStack Table…), so allow more time.
   it('resolves every section and child page to its section', async () => {
     const r = router()
     for (const section of NAV_SECTIONS) {
@@ -57,17 +57,17 @@ describe('router', () => {
 describe('breadcrumbs', () => {
   it('builds group › section › page crumbs', async () => {
     const r = router()
-    await r.push('/charts/candlestick')
+    await r.push('/charts/heatmap')
     expect(breadcrumbsFor(r.currentRoute.value)).toEqual([
       { title: 'Overview' },
       { title: 'Charts', to: '/charts' },
-      { title: 'Candlestick' },
+      { title: 'Heatmap' },
     ])
   })
 
   it('ends with the section for a section root', async () => {
     const r = router()
-    await r.push('/kanban')
-    expect(breadcrumbsFor(r.currentRoute.value)).toEqual([{ title: 'Applications' }, { title: 'Kanban' }])
+    await r.push('/tables')
+    expect(breadcrumbsFor(r.currentRoute.value)).toEqual([{ title: 'Components' }, { title: 'Data Tables' }])
   })
 })

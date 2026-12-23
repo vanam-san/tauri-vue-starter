@@ -34,7 +34,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -89,17 +88,6 @@ const trendConfig: Record<TrendTab, { keys: string[]; kind: 'area' | 'line' | 'b
   },
   orders: { keys: ['orders'], kind: 'bar', config: { orders: { label: 'Orders', color: 'var(--chart-3)' } } },
 }
-
-const performance = computed(() => {
-  // Derived from the selected range so the cards respond to the filter.
-  const load = Math.min(1, totals.value.sessions / (current.value.length * 4200 || 1))
-  return [
-    { label: 'Uptime', value: 99.97, display: '99.97%', target: 'SLA 99.9%', tone: 'success' },
-    { label: 'p95 latency', value: 38 + load * 40, display: `${Math.round(180 + load * 140)} ms`, target: 'Budget 400 ms', tone: 'default' },
-    { label: 'Error rate', value: 12 + load * 20, display: `${(0.12 + load * 0.3).toFixed(2)}%`, target: 'Budget 1%', tone: 'default' },
-    { label: 'Monthly goal', value: Math.min(100, (totals.value.revenue.value / (current.value.length * 2200 || 1)) * 100), display: '', target: 'Revenue target', tone: 'default' },
-  ]
-})
 
 const transactions = recentTransactions()
 const activities = recentActivities()
@@ -179,21 +167,21 @@ const quickActions = [
       <DateRangeFilter :preset="preset" :range="range" @change="onRange" />
     </div>
 
-    <section aria-label="Key metrics" class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    <section aria-label="Key metrics" class="grid grid-cols-2 gap-3 @4xl/main:grid-cols-4 @4xl/main:gap-4">
       <StatCard title="Revenue" :value="formatCurrency(totals.revenue.value, 'USD', true)" :delta="totals.revenue.delta" :icon="DollarSignIcon" hint="vs prior" :loading="loading" />
       <StatCard title="Orders" :value="formatNumber(totals.orders.value)" :delta="totals.orders.delta" :icon="ShoppingCartIcon" hint="vs prior" :loading="loading" />
       <StatCard title="Active users" :value="formatNumber(totals.users.value, true)" :delta="totals.users.delta" :icon="UsersIcon" hint="vs prior" :loading="loading" />
       <StatCard title="Conversion" :value="formatPercent(totals.conversion.value, 2).replace('+', '')" :delta="totals.conversion.delta" :icon="PercentIcon" hint="orders / sessions" :loading="loading" />
     </section>
 
-    <div class="grid gap-4 lg:grid-cols-3">
-      <Card class="min-w-0 lg:col-span-2">
+    <div class="grid gap-4 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+      <Card class="min-w-0 @4xl/main:col-span-2">
         <CardHeader>
-          <CardTitle>Performance over time</CardTitle>
-          <CardDescription>
-            {{ bucketDays === 1 ? 'Daily' : bucketDays === 7 ? 'Weekly' : 'Monthly' }} totals for the selected range
+          <CardTitle>Performance</CardTitle>
+          <CardDescription class="@max-xs/card-header:col-start-1 @max-xs/card-header:row-start-2">
+            {{ bucketDays === 1 ? 'Daily' : bucketDays === 7 ? 'Weekly' : 'Monthly' }} totals
           </CardDescription>
-          <CardAction>
+          <CardAction class="@max-xs/card-header:col-start-1 @max-xs/card-header:row-span-1 @max-xs/card-header:row-start-3 @max-xs/card-header:justify-self-start">
             <Tabs v-model="trend">
               <TabsList>
                 <TabsTrigger value="revenue">Revenue</TabsTrigger>
@@ -215,7 +203,7 @@ const quickActions = [
         </CardContent>
       </Card>
 
-      <Card>
+      <Card class="min-w-0">
         <CardHeader>
           <CardTitle>Traffic sources</CardTitle>
           <CardDescription>Share of sessions in range</CardDescription>
@@ -226,29 +214,16 @@ const quickActions = [
       </Card>
     </div>
 
-    <section aria-label="Service performance" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-      <Card v-for="p in performance" :key="p.label" class="gap-3 py-4">
-        <CardContent class="space-y-3 px-4">
-          <div class="flex items-baseline justify-between">
-            <span class="text-muted-foreground text-sm">{{ p.label }}</span>
-            <span class="font-semibold tabular-nums">{{ p.display || `${Math.round(p.value)}%` }}</span>
-          </div>
-          <Progress :model-value="p.value" :aria-label="`${p.label} ${Math.round(p.value)}%`" />
-          <p class="text-muted-foreground text-xs">{{ p.target }}</p>
-        </CardContent>
-      </Card>
-    </section>
-
-    <div class="grid gap-4 lg:grid-cols-3">
-      <Card class="min-w-0 lg:col-span-2">
+    <div class="grid gap-4 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+      <Card class="min-w-0 @4xl/main:col-span-2">
         <CardHeader>
           <CardTitle>Recent transactions</CardTitle>
           <CardDescription>Latest {{ transactions.length }} payments</CardDescription>
           <CardAction><Button variant="outline" size="sm" as-child><RouterLink to="/tables">View all</RouterLink></Button></CardAction>
         </CardHeader>
-        <CardContent>
-          <!-- Table on wide screens, cards on narrow screens (no horizontal overflow). -->
-          <Table class="hidden sm:table">
+        <CardContent class="@container/transactions">
+          <!-- Table when the card is wide enough, a list when it is narrow (no horizontal overflow). -->
+          <Table class="hidden @lg/transactions:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Customer</TableHead>
@@ -269,7 +244,7 @@ const quickActions = [
               </TableRow>
             </TableBody>
           </Table>
-          <ul class="divide-y sm:hidden">
+          <ul class="divide-y @lg/transactions:hidden">
             <li v-for="t in transactions" :key="t.id" class="flex items-center justify-between gap-3 py-3">
               <div class="min-w-0">
                 <p class="truncate font-medium">{{ t.customer }}</p>
@@ -284,7 +259,7 @@ const quickActions = [
         </CardContent>
       </Card>
 
-      <div class="flex flex-col gap-4">
+      <div class="flex min-w-0 flex-col gap-4">
         <Card>
           <CardHeader><CardTitle>Quick actions</CardTitle></CardHeader>
           <CardContent class="grid grid-cols-2 gap-2">

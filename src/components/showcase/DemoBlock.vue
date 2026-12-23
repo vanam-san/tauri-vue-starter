@@ -13,13 +13,13 @@ const anchor = computed(() => props.id ?? props.title.toLowerCase().replace(/[^a
       </h2>
       <p v-if="description" class="text-muted-foreground text-sm">{{ description }}</p>
     </header>
-    <div class="grid" :class="$slots.controls ? 'lg:grid-cols-[1fr_16rem]' : ''">
+    <div class="grid" :class="$slots.controls ? '@2xl/main:grid-cols-[1fr_16rem]' : ''">
       <div
         class="flex min-w-0 flex-wrap items-center gap-3 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px] p-4 sm:p-6"
       >
         <slot />
       </div>
-      <aside v-if="$slots.controls" class="bg-muted/30 space-y-4 border-t p-4 lg:border-t-0 lg:border-l" aria-label="Properties">
+      <aside v-if="$slots.controls" class="bg-muted/30 space-y-4 border-t p-4 @2xl/main:border-t-0 @2xl/main:border-l" aria-label="Properties">
         <p class="text-muted-foreground text-xs font-medium tracking-wide uppercase">Properties</p>
         <slot name="controls" />
       </aside>

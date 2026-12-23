@@ -7,10 +7,11 @@ export const router = createRouter({
   routes: buildRoutes(),
 })
 
-router.afterEach((to) => {
+router.afterEach((to, from) => {
   document.title = to.meta.title ? `${to.meta.title} · Tauri Vue UI Template` : 'Tauri Vue UI Template'
-  // Layouts scroll an inner <main> element rather than the window.
-  document.getElementById('main-content')?.scrollTo({ top: 0 })
+  // Layouts scroll an inner <main> element rather than the window. Links to a section of the same
+  // page (#anchors) keep the position the browser scrolled to.
+  if (to.path !== from.path) document.getElementById('main-content')?.scrollTo({ top: 0 })
 })
 
 // Honour Settings → General → Start page on the first navigation only.
