@@ -1,15 +1,11 @@
-import { BarChart, CandlestickChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, MapChart, PieChart, RadarChart, ScatterChart, TreemapChart } from 'echarts/charts'
+import { BarChart, HeatmapChart, LineChart, PieChart, RadarChart } from 'echarts/charts'
 import {
-  CalendarComponent,
   DataZoomComponent,
-  GeoComponent,
   GridComponent,
   LegendComponent,
   MarkLineComponent,
-  MarkPointComponent,
   RadarComponent,
   TitleComponent,
-  ToolboxComponent,
   TooltipComponent,
   VisualMapComponent,
 } from 'echarts/components'
@@ -18,10 +14,9 @@ import { CanvasRenderer, SVGRenderer } from 'echarts/renderers'
 
 /** Register only the chart types and components the showcase uses (tree-shaking). */
 use([
-  BarChart, CandlestickChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, MapChart, PieChart, RadarChart,
-  ScatterChart, TreemapChart,
-  CalendarComponent, DataZoomComponent, GeoComponent, GridComponent, LegendComponent, MarkLineComponent,
-  MarkPointComponent, RadarComponent, TitleComponent, ToolboxComponent, TooltipComponent, VisualMapComponent,
+  BarChart, HeatmapChart, LineChart, PieChart, RadarChart,
+  DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, RadarComponent, TitleComponent,
+  TooltipComponent, VisualMapComponent,
   CanvasRenderer, SVGRenderer,
 ])
 

@@ -10,6 +10,7 @@ import DateRangePicker from '@/components/forms/DateRangePicker.vue'
 import type { DateRangeValue } from '@/lib/dates'
 import FileDropzone from '@/components/forms/FileDropzone.vue'
 import MultiSelect from '@/components/forms/MultiSelect.vue'
+import OptionSelect from '@/components/forms/OptionSelect.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
 import SearchInput from '@/components/forms/SearchInput.vue'
 import DemoBlock from '@/components/showcase/DemoBlock.vue'
@@ -32,7 +33,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Stepper, StepperDescription, StepperIndicator, StepperItem, StepperSeparator, StepperTitle, StepperTrigger } from '@/components/ui/stepper'
 import { Switch } from '@/components/ui/switch'
@@ -53,6 +53,14 @@ const searchResults = computed(() => FRUITS.filter((f) => f.toLowerCase().includ
 const bio = ref('')
 const timezone = ref('Europe/Berlin')
 const skills = ref<string[]>(['vue', 'rust'])
+const TIME_ZONES = [
+  { group: 'Europe', value: 'Europe/London', label: 'London' },
+  { group: 'Europe', value: 'Europe/Berlin', label: 'Berlin' },
+  { group: 'Asia', value: 'Asia/Kolkata', label: 'Kolkata' },
+  { group: 'Asia', value: 'Asia/Tokyo', label: 'Tokyo' },
+  { group: 'Americas', value: 'America/New_York', label: 'New York' },
+  { group: 'Americas', value: 'America/Sao_Paulo', label: 'São Paulo (unavailable)', disabled: true },
+]
 const SKILLS = ['Vue', 'Rust', 'TypeScript', 'Tauri', 'Tailwind', 'SQLite', 'Kotlin', 'Swift'].map((l) => ({ value: l.toLowerCase(), label: l }))
 const frameworks = [
   { value: 'vue', label: 'Vue' },
@@ -164,29 +172,10 @@ const stepValid = computed(() => (step.value === 1 ? wizard.value.name.trim().le
       </Field>
     </DemoBlock>
 
-    <DemoBlock title="Select">
+    <DemoBlock title="Select" description="Opens the system picker on Android.">
       <div class="w-full max-w-xs space-y-1.5">
         <Label for="tz">Time zone</Label>
-        <Select v-model="timezone">
-          <SelectTrigger id="tz" class="w-full"><SelectValue placeholder="Select a time zone" /></SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectLabel>Europe</SelectLabel>
-              <SelectItem value="Europe/London">London</SelectItem>
-              <SelectItem value="Europe/Berlin">Berlin</SelectItem>
-            </SelectGroup>
-            <SelectGroup>
-              <SelectLabel>Asia</SelectLabel>
-              <SelectItem value="Asia/Kolkata">Kolkata</SelectItem>
-              <SelectItem value="Asia/Tokyo">Tokyo</SelectItem>
-            </SelectGroup>
-            <SelectGroup>
-              <SelectLabel>Americas</SelectLabel>
-              <SelectItem value="America/New_York">New York</SelectItem>
-              <SelectItem value="America/Sao_Paulo" disabled>São Paulo (unavailable)</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <OptionSelect id="tz" v-model="timezone" :options="TIME_ZONES" placeholder="Select a time zone" class="w-full" />
       </div>
     </DemoBlock>
 
@@ -225,7 +214,7 @@ const stepValid = computed(() => (step.value === 1 ? wizard.value.name.trim().le
       </div>
     </DemoBlock>
 
-    <DemoBlock title="Date picker">
+    <DemoBlock title="Date picker" description="Opens the system date dialog on Android.">
       <div class="w-full max-w-xs space-y-1.5">
         <Label for="dob">Start date</Label>
         <DatePicker id="dob" v-model="date" />

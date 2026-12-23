@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_SECTIONS } from '@/config/navigation'
 import { DEFAULT_SETTINGS, sanitizeSettings } from '@/config/settings'
-import { demoEvents, filterEvents, removeEvent, upsertEvent } from '@/data/calendar'
-import { demoConversations, searchConversations } from '@/data/chat'
 import { demoCustomers } from '@/data/customers'
 import { dailyMetrics, inRange, presetRange, previousRange } from '@/data/dashboard'
-import { ROOT_ID, childrenOf, demoFileSystem, folderSize, pathOf, removeNode, sortNodes, validateName } from '@/data/files'
 import { checkoutSchema, inviteSchema, isUsernameAvailable, loginSchema, registrationSchema } from '@/data/formSchemas'
-import { demoBoard, moveTask, removeTask, upsertTask } from '@/data/kanban'
 import { CHART_DEMOS } from '@/data/charts'
 import { DEMO_STORAGE_PREFIX, demoStorageKey, registerDemoReset, resetAllDemoData } from '@/lib/demoData'
 import { csvField, toCsv } from '@/lib/export'
-import { renderMarkdown } from '@/lib/markdown'
 import { createRng } from '@/lib/random'
 import { SECTION_PAGES } from '@/router/pages'
 
@@ -21,13 +16,10 @@ describe('demo data generators', () => {
     const b = createRng(42)
     expect(Array.from({ length: 5 }, () => a.next())).toEqual(Array.from({ length: 5 }, () => b.next()))
     expect(demoCustomers()).toEqual(demoCustomers())
-    const now = new Date(2026, 5, 1)
-    expect(demoBoard(now)).toEqual(demoBoard(now))
-    expect(demoEvents(now)).toEqual(demoEvents(now))
   })
 
   it('produce a dataset for every chart demo', () => {
-    expect(CHART_DEMOS).toHaveLength(19)
+    expect(CHART_DEMOS).toHaveLength(6)
     for (const demo of CHART_DEMOS) expect(demo.datasets.length).toBeGreaterThan(0)
   })
 })
@@ -87,102 +79,6 @@ describe('form schemas', () => {
     expect(loginSchema.safeParse({ email: 'nope', password: '1' }).success).toBe(false)
     expect(await isUsernameAvailable('admin', 0)).toBe(false)
     expect(await isUsernameAvailable('someone_new', 0)).toBe(true)
-  })
-})
-
-describe('kanban board', () => {
-  const board = demoBoard(new Date(2026, 0, 1))
-  const first = board[0]!.tasks[0]!
-
-  it('moves a task between columns at an index', () => {
-    const moved = moveTask(board, first.id, 'done', 0)
-    expect(moved.find((c) => c.id === 'done')!.tasks[0]!.id).toBe(first.id)
-    expect(moved[0]!.tasks.some((t) => t.id === first.id)).toBe(false)
-    expect(moved.flatMap((c) => c.tasks)).toHaveLength(board.flatMap((c) => c.tasks).length)
-  })
-
-  it('ignores unknown tasks or columns and does not mutate the input', () => {
-    const snapshot = JSON.stringify(board)
-    expect(moveTask(board, 'missing', 'done')).toBe(board)
-    expect(moveTask(board, first.id, 'missing')).toBe(board)
-    moveTask(board, first.id, 'done')
-    expect(JSON.stringify(board)).toBe(snapshot)
-  })
-
-  it('adds, updates and removes tasks', () => {
-    const added = upsertTask(board, 'todo', { id: 'new', title: 'New', priority: 'low' })
-    expect(added.find((c) => c.id === 'todo')!.tasks.at(-1)!.id).toBe('new')
-    const updated = upsertTask(added, 'todo', { id: 'new', title: 'Renamed', priority: 'high' })
-    expect(updated.flatMap((c) => c.tasks).find((t) => t.id === 'new')!.title).toBe('Renamed')
-    expect(removeTask(updated, 'new').flatMap((c) => c.tasks).some((t) => t.id === 'new')).toBe(false)
-  })
-})
-
-describe('calendar events', () => {
-  const events = demoEvents(new Date(2026, 5, 15))
-
-  it('upserts and removes events', () => {
-    const e = { id: 'x', title: 'Launch', start: '2026-06-20', end: '2026-06-21', allDay: true, category: 'work' as const }
-    const added = upsertEvent(events, e)
-    expect(added).toHaveLength(events.length + 1)
-    expect(upsertEvent(added, { ...e, title: 'Moved' }).find((x) => x.id === 'x')!.title).toBe('Moved')
-    expect(removeEvent(added, 'x')).toHaveLength(events.length)
-  })
-
-  it('filters by category and title', () => {
-    expect(filterEvents(events, [])).toHaveLength(0)
-    const work = filterEvents(events, ['work'])
-    expect(work.every((e) => e.category === 'work')).toBe(true)
-    const q = work[0]!.title.slice(0, 4)
-    expect(filterEvents(events, ['work'], q).every((e) => e.title.toLowerCase().includes(q.toLowerCase()))).toBe(true)
-  })
-})
-
-describe('chat search', () => {
-  it('matches names and message text', () => {
-    const list = demoConversations(new Date(2026, 0, 1))
-    expect(searchConversations(list, '')).toHaveLength(list.length)
-    expect(searchConversations(list, list[0]!.name.split(' ')[0]!)).toContainEqual(list[0])
-    expect(searchConversations(list, 'zzz-no-match')).toHaveLength(0)
-  })
-})
-
-describe('demo file system', () => {
-  const fs = demoFileSystem(new Date(2026, 0, 1))
-
-  it('builds paths, sorts folders first and sums folder sizes', () => {
-    const docs = childrenOf(fs, ROOT_ID).find((n) => n.name === 'Documents')!
-    expect(pathOf(fs, docs.id).map((n) => n.name)).toEqual(['Home', 'Documents'])
-    const sorted = sortNodes(childrenOf(fs, docs.id), 'name')
-    expect(sorted[0]!.kind).toBe('folder')
-    const files = childrenOf(fs, docs.id).filter((n) => n.kind === 'file')
-    expect(folderSize(fs, docs.id)).toBe(files.reduce((s, n) => s + n.size, 0))
-  })
-
-  it('removes folders recursively', () => {
-    const docs = childrenOf(fs, ROOT_ID).find((n) => n.name === 'Documents')!
-    const after = removeNode(fs, docs.id)
-    expect(after.some((n) => n.id === docs.id || n.parentId === docs.id || n.parentId === 'd-archive')).toBe(false)
-  })
-
-  it('validates names', () => {
-    expect(validateName(fs, ROOT_ID, '')).toMatch(/empty/)
-    expect(validateName(fs, ROOT_ID, 'a/b')).toMatch(/invalid/)
-    expect(validateName(fs, ROOT_ID, 'documents')).toMatch(/exists/)
-    expect(validateName(fs, ROOT_ID, 'Music')).toBeNull()
-  })
-})
-
-describe('markdown rendering', () => {
-  // happy-dom's DOM drops <h1> inside DOMPurify (real browsers keep it), so assert on <p>/<strong>.
-  it('renders Markdown and strips scripts, raw HTML and event handlers', () => {
-    const html = renderMarkdown('**Bold** text\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[x](javascript:alert(1))')
-    expect(html).toContain('<strong>Bold</strong>')
-    expect(html).not.toMatch(/<script/i)
-    expect(html).not.toMatch(/<[^>]*\sonerror=/i)
-    expect(html).toContain('&lt;script&gt;') // escaped as text, never executed
-    expect(html).not.toMatch(/<img/i)
-    expect(html).not.toMatch(/href="javascript:/i)
   })
 })
 

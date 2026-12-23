@@ -14,6 +14,18 @@ export const IS_MOBILE_BUILD = BUILD_PLATFORM === 'android' || BUILD_PLATFORM ==
 /** Below this width the mobile layout is used even on desktop (e.g. a narrow window). */
 export const MOBILE_LAYOUT_QUERY = '(max-width: 767.98px)'
 
+/** Desktop layout, but narrow enough that the sidebar starts collapsed (portrait tablets). */
+export const TABLET_LAYOUT_QUERY = '(min-width: 768px) and (max-width: 1023.98px)'
+
+/** Touch is the main input. Touch-screen laptops report a fine pointer and do not match. */
+export const TOUCH_QUERY = '(hover: none) and (pointer: coarse)'
+
+/** True when form controls should use the system pickers (Android's select and date dialogs). */
+export function useNativeControls() {
+  const touch = useMediaQuery(TOUCH_QUERY)
+  return computed(() => IS_MOBILE_BUILD || touch.value)
+}
+
 export function useAdaptiveLayout() {
   const narrow = useMediaQuery(MOBILE_LAYOUT_QUERY)
   const layout = computed<'mobile' | 'desktop'>(() => (IS_MOBILE_BUILD || narrow.value ? 'mobile' : 'desktop'))

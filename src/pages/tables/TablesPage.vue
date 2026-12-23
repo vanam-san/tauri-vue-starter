@@ -27,6 +27,7 @@ import {
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import OptionSelect from '@/components/forms/OptionSelect.vue'
 import SearchInput from '@/components/forms/SearchInput.vue'
 import DemoBadge from '@/components/shared/DemoBadge.vue'
 import PageHeader from '@/components/shared/PageHeader.vue'
@@ -44,12 +45,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useConfirm } from '@/composables/useConfirm'
 import { CUSTOMER_STATUSES, demoCustomers, type Customer, type CustomerStatus } from '@/data/customers'
 import { downloadText, toCsv } from '@/lib/export'
 import { formatCurrency, formatDate } from '@/lib/format'
+import { toOptions } from '@/types/forms'
 
 const confirm = useConfirm()
 const data = ref<Customer[]>(demoCustomers())
@@ -214,13 +215,7 @@ const headerLabel = (id: string) => String(table.getColumn(id)?.columnDef.header
         <!-- Toolbar -->
         <div class="flex flex-wrap items-center gap-2">
           <SearchInput v-model="globalFilter" class="w-full sm:w-64" placeholder="Search name, email, company…" aria-label="Search customers" />
-          <Select v-model="statusFilter">
-            <SelectTrigger class="w-36" aria-label="Filter by status"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem v-for="s in CUSTOMER_STATUSES" :key="s" :value="s" class="capitalize">{{ s }}</SelectItem>
-            </SelectContent>
-          </Select>
+          <OptionSelect v-model="statusFilter" :options="[{ value: 'all', label: 'All statuses' }, ...toOptions(CUSTOMER_STATUSES)]" class="w-36" option-class="capitalize" aria-label="Filter by status" />
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button variant="outline" class="hidden md:inline-flex"><Columns3Icon class="size-4" /> Columns</Button>
@@ -376,10 +371,7 @@ const headerLabel = (id: string) => String(table.getColumn(id)?.columnDef.header
         <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p class="text-muted-foreground">{{ filteredCount }} of {{ data.length }} customers</p>
           <div class="flex items-center gap-2">
-            <Select :model-value="String(pagination.pageSize)" @update:model-value="(v) => table.setPageSize(Number(v))">
-              <SelectTrigger size="sm" class="w-28" aria-label="Rows per page"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem v-for="n in [10, 25, 50]" :key="n" :value="String(n)">{{ n }} / page</SelectItem></SelectContent>
-            </Select>
+            <OptionSelect :model-value="String(pagination.pageSize)" :options="[10, 25, 50].map((n) => ({ value: String(n), label: `${n} / page` }))" size="sm" class="w-28" aria-label="Rows per page" @update:model-value="(v) => table.setPageSize(Number(v))" />
             <span class="tabular-nums">Page {{ pagination.pageIndex + 1 }} of {{ Math.max(1, table.getPageCount()) }}</span>
             <Button variant="outline" size="icon-sm" aria-label="Previous page" :disabled="!table.getCanPreviousPage()" @click="table.previousPage()"><ChevronLeftIcon /></Button>
             <Button variant="outline" size="icon-sm" aria-label="Next page" :disabled="!table.getCanNextPage()" @click="table.nextPage()"><ChevronRightIcon /></Button>

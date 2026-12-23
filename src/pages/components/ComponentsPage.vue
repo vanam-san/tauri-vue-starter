@@ -35,7 +35,7 @@ const current = computed(() => CATEGORIES.find((c) => c.slug === props.slug))
 
     <component :is="current.page" v-if="current" :key="current.slug" />
 
-    <div v-else class="grid gap-4 sm:grid-cols-2">
+    <div v-else class="grid gap-4 @xl/main:grid-cols-2">
       <RouterLink
         v-for="c in CATEGORIES"
         :key="c.slug"

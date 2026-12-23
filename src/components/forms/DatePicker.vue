@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import type { DateValue } from '@internationalized/date'
+import { parseDate, type DateValue } from '@internationalized/date'
 import { CalendarIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
+import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useNativeControls } from '@/composables/usePlatform'
 import { fromDateValue, toCalendarDate } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
 
@@ -12,6 +14,7 @@ const props = withDefaults(defineProps<{ placeholder?: string; disabled?: boolea
   placeholder: 'Pick a date',
 })
 const model = defineModel<Date | undefined>()
+const native = useNativeControls()
 const open = ref(false)
 const value = computed(() => (model.value ? toCalendarDate(model.value) : undefined))
 
@@ -19,10 +22,24 @@ function select(v: DateValue | undefined) {
   model.value = v ? fromDateValue(v) : undefined
   open.value = false
 }
+/** Android opens its system date dialog for `<input type="date">`; the value is `YYYY-MM-DD`. */
+function selectNative(event: Event) {
+  const iso = (event.target as HTMLInputElement).value
+  model.value = iso ? fromDateValue(parseDate(iso)) : undefined
+}
 </script>
 
 <template>
-  <Popover v-model:open="open">
+  <Input
+    v-if="native"
+    :id="props.id"
+    type="date"
+    :model-value="model ? toCalendarDate(model).toString() : ''"
+    :disabled="disabled"
+    :aria-invalid="invalid || undefined"
+    @change="selectNative"
+  />
+  <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
       <Button
         :id="props.id"

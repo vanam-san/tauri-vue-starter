@@ -2,7 +2,7 @@ import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { readText as clipboardRead, writeText as clipboardWrite } from '@tauri-apps/plugin-clipboard-manager'
 import { open, save, type DialogFilter } from '@tauri-apps/plugin-dialog'
-import { BaseDirectory, readDir, readFile, readTextFile, stat, writeFile, writeTextFile } from '@tauri-apps/plugin-fs'
+import { BaseDirectory, readDir, readTextFile, stat, writeFile, writeTextFile } from '@tauri-apps/plugin-fs'
 import { debug as logDebug, error as logError, info as logInfo, warn as logWarn } from '@tauri-apps/plugin-log'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
 import { arch, family, locale, platform, type as osType, version as osVersion } from '@tauri-apps/plugin-os'
@@ -129,11 +129,6 @@ export async function listDirectory(dir: string): Promise<DirItem[]> {
 }
 
 export const MAX_PREVIEW_BYTES = 10 * 1024 * 1024
-
-export async function readBytes(path: string): Promise<Uint8Array> {
-  assertSupported('File reading', 'all')
-  return readFile(path)
-}
 
 export async function fileSize(path: string): Promise<number> {
   assertSupported('File details', 'all')

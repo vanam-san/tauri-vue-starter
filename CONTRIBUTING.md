@@ -36,7 +36,7 @@ See the [development guide](doc/development.md#commands) for the full command ta
 ## Workflow
 
 1. Fork the repository (or create a branch if you have write access). Branch from `master` with a
-   short descriptive name, for example `feat/kanban-filters` or `fix/sidebar-overflow`.
+   short descriptive name, for example `feat/table-filters` or `fix/sidebar-overflow`.
 2. Make a focused change. Avoid unrelated refactoring or formatting churn.
 3. Add or update tests for behaviour you change.
 4. Run every check below and make sure it passes.

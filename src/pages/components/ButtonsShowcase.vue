@@ -2,16 +2,17 @@
 import { ArrowRightIcon, BoldIcon, CopyIcon, ItalicIcon, MailIcon, PlusIcon, SettingsIcon, Trash2Icon, UnderlineIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import OptionSelect from '@/components/forms/OptionSelect.vue'
 import DemoBlock from '@/components/showcase/DemoBlock.vue'
 import ShowcaseToc from '@/components/showcase/ShowcaseToc.vue'
 import { Button, type ButtonVariants } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { toOptions } from '@/types/forms'
 
 const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const
 const SIZES = ['xs', 'sm', 'default', 'lg'] as const
@@ -55,17 +56,11 @@ const formatting = ref<string[]>(['bold'])
       <template #controls>
         <div class="space-y-1.5">
           <Label for="btn-variant">Variant</Label>
-          <Select v-model="variant">
-            <SelectTrigger id="btn-variant" class="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem v-for="v in VARIANTS" :key="v" :value="v">{{ v }}</SelectItem></SelectContent>
-          </Select>
+          <OptionSelect id="btn-variant" v-model="variant" :options="toOptions(VARIANTS)" class="w-full" />
         </div>
         <div class="space-y-1.5">
           <Label for="btn-size">Size</Label>
-          <Select v-model="size">
-            <SelectTrigger id="btn-size" class="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem v-for="s in SIZES" :key="s" :value="s">{{ s }}</SelectItem></SelectContent>
-          </Select>
+          <OptionSelect id="btn-size" v-model="size" :options="toOptions(SIZES)" class="w-full" />
         </div>
         <div class="space-y-1.5">
           <Label for="btn-label">Label</Label>

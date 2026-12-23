@@ -3,7 +3,6 @@ import { ChevronRightIcon } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/shared/AppLogo.vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { NAV_GROUPS, childPath } from '@/config/navigation'
 import { useActiveSection } from '@/composables/useActiveSection'
@@ -26,7 +25,7 @@ const close = () => (ui.mobileDrawerOpen = false)
           <SheetDescription class="text-xs">Version {{ appVersion }}</SheetDescription>
         </div>
       </SheetHeader>
-      <ScrollArea class="min-h-0 flex-1">
+      <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <nav class="space-y-5 px-3 py-4" aria-label="Main navigation">
           <div v-for="group in NAV_GROUPS" :key="group.id">
             <p class="text-muted-foreground px-3 pb-1.5 text-xs font-medium tracking-wide uppercase">
@@ -82,7 +81,7 @@ const close = () => (ui.mobileDrawerOpen = false)
             </ul>
           </div>
         </nav>
-      </ScrollArea>
+      </div>
     </SheetContent>
   </Sheet>
 </template>

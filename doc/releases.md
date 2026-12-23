@@ -42,7 +42,7 @@ Sources: `git tag --list` (`v1.0.0`, `v1.1.0`) and the repository's GitHub relea
   DMGs), checksums and manifest were computed from the files (`sha256sum --check` OK for all 7),
   and the notes came from `release:notes` with a line saying there is no macOS build. It was
   created as a draft, checked (9 assets, sizes matching) and published. The macOS jobs were then
-  paused in the workflows.
+  paused in the workflows, and restored after this release for the next one.
 
 Releases are produced by `.github/workflows/release.yml`. Merging a release PR that changes
 `VERSION` runs `release-tag.yml`, which tags the merge commit and calls it; a pushed `vX.Y.Z` tag

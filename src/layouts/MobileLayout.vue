@@ -11,10 +11,11 @@ import ErrorBoundary from '@/components/shared/ErrorBoundary.vue'
   <div class="flex h-svh flex-col overflow-hidden">
     <SkipLink />
     <MobileTopBar />
-    <!-- Bottom padding keeps content clear of the fixed bottom navigation. -->
+    <!-- Bottom padding keeps content clear of the fixed bottom navigation. `relative` keeps visually
+         hidden inputs inside this scroller; otherwise they make the whole page scrollable. -->
     <main
       id="main-content"
-      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(4rem+var(--safe-bottom))] outline-none"
+      class="@container/main relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(4rem+var(--safe-bottom))] outline-none"
       tabindex="-1"
     >
       <ErrorBoundary>

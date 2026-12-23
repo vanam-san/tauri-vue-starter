@@ -1,7 +1,7 @@
 # Architecture
 
-Generated from the repository structure at commit `f23f933` plus the uncommitted release-tag
-workflow. Refresh when components or their relationships change.
+Generated from the repository structure at commit `3fed3e7` plus the uncommitted lean-starter
+changes. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
@@ -13,13 +13,13 @@ flowchart TB
       mobile["MobileLayout<br/>SkipLink + MobileTopBar + MobileDrawer + MobileBottomNav<br/>ErrorBoundary around the routed page"]
     end
     chrome["components/layout/<br/>sidebar · topbar · breadcrumbs · theme · notifications<br/>UserMenu (session-aware) · CommandPalette · Mobile*"]
-    shared["components/ shared · forms · charts · dashboard · editors · showcase<br/>native (playground cards) · files (DeviceFileBrowser)"]
+    shared["components/ shared · forms (OptionSelect, DatePicker: system pickers on touch) · charts<br/>dashboard · showcase · native (playground cards)"]
     ui["components/ui/<br/>shadcn-vue (reka-ui) primitives"]
-    pages["pages/<br/>dashboard · charts · components · tables · forms · calendar · kanban<br/>chat · files · media · editors · maps · auth · native · settings"]
+    pages["pages/<br/>dashboard · charts · components · tables · forms<br/>auth · native · settings"]
     navcfg["config/navigation.ts<br/>single source of truth for sections"]
     router["router/routes.ts + pages.ts<br/>routes built from navigation; section → page map"]
     data["data/<br/>seeded demo generators + pure helpers"]
-    lib["lib/<br/>random · demoData · export (CSV, native save) · format · markdown<br/>echarts registry · cssColor · worldMap · dates"]
+    lib["lib/<br/>random · demoData · export (CSV, native save) · format<br/>echarts registry · cssColor · dates"]
     stores["stores/<br/>appearance · settings · session · notifications · ui"]
     composables["composables/<br/>usePersistentState · useNativeAction · useConfirm · useChartTheme<br/>usePlatform · useAppInfo · useBreadcrumbs · useActiveSection<br/>useBackDismiss (Android back button)"]
     subgraph Services["services/"]
@@ -45,7 +45,6 @@ flowchart TB
   sqlite[("SQLite file<br/>$APPDATA/uitemplate.db")]
   ls[("localStorage<br/>uitemplate:appearance (pre-paint)<br/>browser preview: settings + demo keys")]
   fsys[("File system<br/>$APPDATA/sandbox + user-picked paths")]
-  osm(["OpenStreetMap tile server"])
 
   main --> storage & errors
   errors --> native
@@ -67,7 +66,6 @@ flowchart TB
   rlib --> tray & plugins
   caps -. "permits" .-> cmds & plugins
   buildrs -. "generates allow-* permissions" .-> caps
-  pages -- "Maps page: tile images" --> osm
 
   subgraph Tooling["Tooling"]
     bun["Bun 1.4.5<br/>install · scripts · vite · vitest · eslint · vue-tsc · tauri CLI"]
@@ -89,9 +87,9 @@ flowchart TB
   collect --> manifest
 
   subgraph GitHub["GitHub Actions (.github/workflows/)"]
-    ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux/Windows (macOS paused): fmt · clippy · cargo test · tauri build --debug"]
+    ci["ci.yml (PR, push to master)<br/>Bun: lint · typecheck · test · build · release:check<br/>Linux · Windows · macOS: fmt · clippy · cargo test · tauri build --debug"]
     tagwf["release-tag.yml (push to master changing VERSION)<br/>skip if tagged → release:check --release (bump vs commits)<br/>→ tag merge commit vX.Y.Z → call release.yml"]
-    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · Linux · Android (macOS paused)<br/>→ collect + gate → checksums + manifest → notes → draft release"]
+    rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · macOS · Linux · Android<br/>→ collect + gate → checksums + manifest → notes → draft release"]
     androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
     gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
     secrets[("Repository secrets<br/>optional Windows / Apple signing<br/>Android release keystore (required for a release)<br/>optional Android debug keystore")]
@@ -117,9 +115,19 @@ flowchart TB
 
 ## Responsibilities
 
-- **Navigation config** (`src/config/navigation.ts`) defines the 15 showcase sections. The router,
+- **Navigation config** (`src/config/navigation.ts`) defines the 8 showcase sections. The router,
   sidebar, mobile drawer, bottom bar, breadcrumbs and command palette all derive from it. Every
   section now has a page in `src/router/pages.ts`.
+- **Adaptive layout.** Below 768 px, and always on Android, the mobile layout is used.
+  - The routed page's scroll container is the `main` container (`@container/main`). Page grids use
+    container queries (`@xl/main:`, 576 px), so they switch to two columns by the space they really
+    have, with or without the sidebar.
+  - From 768 to 1023 px the desktop sidebar starts as an icon rail. Opening it there does not change
+    the saved preference.
+- **System controls.** `useNativeControls()` is true in Android/iOS builds and on touch-first
+  devices. `OptionSelect` then renders a real `<select>` and `DatePicker` an `<input type="date">`,
+  so the system pickers open. Elsewhere both use the styled shadcn-vue versions. Action menus have no
+  web equivalent of a native menu and stay in the page.
 - **Persistence.** `services/storage.ts` provides `appStorage`, the storage object behind
   `usePersistentState` (demo state, `uitemplate:demo:*`) and the settings store
   (`uitemplate:settings`).
@@ -154,9 +162,8 @@ flowchart TB
 - **Exports** (`lib/export.ts`) use the native save dialog plus `fs` in the Tauri app, and a
   browser download otherwise.
 - **Security.**
-  - **Markdown preview:** raw HTML is disabled, and the output is sanitised with DOMPurify.
   - **CSV export:** fields are escaped per RFC 4180, and formula-like values are prefixed.
-  - **Remote origins:** the only one is OpenStreetMap tiles (images only).
+  - **Remote origins:** none; the content security policy allows only local sources.
   - **Native code:** the tray test command refuses to run in release builds.
 - **Versioning and releases.**
   - `VERSION` is the single source of truth. `scripts/version.ts` rewrites the mirrored files as

@@ -6,9 +6,24 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Two-column layouts on tablets, with the sidebar collapsed to icons to make room.
+- Dropdowns and date fields open the system pickers on Android.
+
 ### Changed
 
-- Releases have no macOS build for now, because GitHub's macOS build machines were unavailable.
+- The template is a smaller starter: 8 sections and 6 chart types, and a shorter dashboard.
+- Releases include macOS builds for Apple Silicon and Intel again.
+
+### Removed
+
+- The Calendar, Kanban, Chat, File Manager, Media Gallery, Editors and Maps sections. They remain in v1.1.0.
+
+### Fixed
+
+- The notification list scrolls, so its last items are no longer cut off.
+- Links to a section of the same page scroll to it, and the header stays in place.
 
 ## [1.1.0] - 2026-12-15
 

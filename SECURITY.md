@@ -41,8 +41,8 @@ When you build on this template, keep these properties in mind:
   you add commands or plugins.
 - **File-system access is scoped.** Do not widen the scopes beyond what your app needs.
 - **SQLite uses parameterized queries.** Never build SQL from user input by string concatenation.
-- **User-supplied Markdown and HTML are sanitised** before rendering. Keep it that way if you
-  change the editors.
+- **The app renders no user-supplied HTML.** If you add a Markdown or rich text editor, sanitise its
+  output before rendering it.
 - **The authentication pages are demonstrations only.** Nothing is verified or stored securely.
   Do not use them as a production identity system.
 - **No secrets belong in the repository.** Signing keys and credentials must come from CI secrets

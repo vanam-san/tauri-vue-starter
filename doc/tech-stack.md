@@ -58,22 +58,9 @@ unless stated otherwise.
 | echarts | 6.1.0 | Chart demos (modules registered in `src/lib/echarts.ts`) |
 | vue-echarts | 8.4.0 | Vue wrapper for ECharts |
 | @unovis/vue, @unovis/ts | 1.8.1 | Dashboard charts (shadcn-vue chart component) |
-| world-atlas | 2.0.2 | 110m country TopoJSON for the geographic chart |
-| topojson-client | 3.1.0 | TopoJSON → GeoJSON |
 | vee-validate, @vee-validate/zod | 4.15.1 | Form state and validation |
 | zod | 3.25.76 | Schemas. Held on v3 because `@vee-validate/zod` peers on `zod ^3.24` |
 | @tanstack/vue-table | 8.21.3 | Data table. Pinned `~8.21`: v9 replaced the API and shadcn-vue examples target v8 |
-| @tiptap/vue-3, starter-kit, extension-placeholder, core, pm | 3.35.2 | Rich text editor |
-| @floating-ui/dom | 1.8.0 | Peer of @tiptap/vue-3 |
-| codemirror | 6.0.2 | Code editor (basicSetup) |
-| @codemirror/state | 6.7.6 | Editor state (imported directly) |
-| @codemirror/lang-javascript / lang-json / lang-rust / lang-markdown | 6.2.5 / 6.0.2 / 6.0.2 / 6.5.3 | Language modes |
-| @codemirror/theme-one-dark | 6.1.3 | Dark editor theme |
-| markdown-it | 15.0.3 | Markdown rendering (raw HTML disabled) |
-| dompurify | 3.5.1 | Sanitises rendered Markdown |
-| vue-draggable-plus | 0.6.1 | Kanban drag and drop (SortableJS) |
-| @fullcalendar/core, vue3, daygrid, timegrid, interaction, list | 6.1.22 | Calendar. All on 6.1.x because v7 plugins are not published |
-| leaflet | 1.9.4 | Maps (OpenStreetMap tiles) |
 | @internationalized/date | 3.12.4 | Date values for reka-ui calendars |
 
 ## JavaScript development dependencies
@@ -97,9 +84,8 @@ unless stated otherwise.
 | globals | 17.15.0 | |
 | vitest | 5.1.2 | Unit tests |
 | @vue/test-utils | 2.6.0 | |
-| happy-dom | 21.0.4 | Test DOM. Note: DOMPurify drops `<h1>` under happy-dom; real browsers keep it |
+| happy-dom | 21.0.4 | Test DOM |
 | axe-core | 4.14.1 (exact) | Accessibility rules injected into the real webview by `bun run a11y:check` |
-| @types/leaflet, @types/markdown-it, @types/topojson-client, @types/sortablejs, @types/geojson | 1.9.23, 14.2.0, 3.1.5, 1.15.9, 7946.0.16 | Type definitions |
 
 
 ## Rust crates (direct)

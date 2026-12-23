@@ -4,6 +4,7 @@ import { FileTextIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import { useFieldArray, useForm } from 'vee-validate'
 import { ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import OptionSelect from '@/components/forms/OptionSelect.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
 import PageHeader from '@/components/shared/PageHeader.vue'
 import { Button } from '@/components/ui/button'
@@ -13,11 +14,11 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { checkoutSchema, inviteSchema, isUsernameAvailable, registrationSchema } from '@/data/formSchemas'
+import { toOptions } from '@/types/forms'
 
 const lastSubmitted = ref<{ form: string; values: unknown } | null>(null)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -84,7 +85,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
   <div class="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
     <PageHeader title="Forms Playground" description="VeeValidate + Zod forms: cross-field, async, conditional and dynamic validation." :icon="FileTextIcon" />
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6 @xl/main:grid-cols-2">
       <!-- Registration -->
       <Card>
         <CardHeader>
@@ -92,7 +93,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
           <CardDescription>Async username check (try “admin”) and matching passwords.</CardDescription>
         </CardHeader>
         <form novalidate @submit="submitRegistration">
-          <CardContent class="space-y-4">
+          <CardContent class="@container/form space-y-4">
             <Field :data-invalid="!!(reg.errors.value.username || usernameTaken) || undefined">
               <FieldLabel for="reg-user">Username</FieldLabel>
               <div class="relative">
@@ -108,7 +109,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
               <Input id="reg-email" v-model="regEmail" v-bind="regEmailAttrs" type="email" autocomplete="email" :aria-invalid="!!reg.errors.value.email" />
               <FieldError v-if="reg.errors.value.email">{{ reg.errors.value.email }}</FieldError>
             </Field>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 @sm/form:grid-cols-2">
               <Field :data-invalid="!!reg.errors.value.password || undefined">
                 <FieldLabel for="reg-pw">Password</FieldLabel>
                 <PasswordInput id="reg-pw" v-model="regPw" v-bind="regPwAttrs" autocomplete="new-password" :aria-invalid="!!reg.errors.value.password" />
@@ -140,21 +141,16 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
           <CardDescription>Fields appear and validate based on earlier choices.</CardDescription>
         </CardHeader>
         <form novalidate @submit="submitCheckout">
-          <CardContent class="space-y-4">
+          <CardContent class="@container/form space-y-4">
             <Field :data-invalid="!!co.errors.value.fullName || undefined">
               <FieldLabel for="co-name">Full name</FieldLabel>
               <Input id="co-name" v-model="coName" v-bind="coNameAttrs" autocomplete="name" />
               <FieldError v-if="co.errors.value.fullName">{{ co.errors.value.fullName }}</FieldError>
             </Field>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 @sm/form:grid-cols-2">
               <Field :data-invalid="!!co.errors.value.country || undefined">
                 <FieldLabel for="co-country">Country</FieldLabel>
-                <Select v-model="coCountry">
-                  <SelectTrigger id="co-country" class="w-full"><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem v-for="c in ['Germany', 'India', 'Japan', 'United Kingdom', 'United States']" :key="c" :value="c">{{ c }}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <OptionSelect id="co-country" v-model="coCountry" :options="toOptions(['Germany', 'India', 'Japan', 'United Kingdom', 'United States'])" placeholder="Select" class="w-full" />
                 <FieldError v-if="co.errors.value.country">{{ co.errors.value.country }}</FieldError>
               </Field>
               <Field :data-invalid="!!co.errors.value.postalCode || undefined">
@@ -165,7 +161,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
             </div>
             <div class="space-y-2">
               <Label>Delivery</Label>
-              <RadioGroup v-model="coDelivery" class="grid grid-cols-3 gap-2" aria-label="Delivery">
+              <RadioGroup v-model="coDelivery" class="grid gap-2 @sm/form:grid-cols-3" aria-label="Delivery">
                 <Label v-for="d in ['standard', 'express', 'pickup']" :key="d" :for="`co-${d}`" class="has-[[data-state=checked]]:border-primary flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 capitalize">
                   <RadioGroupItem :id="`co-${d}`" :value="d" /> {{ d }}
                 </Label>
@@ -178,12 +174,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
             </Field>
             <Field v-else :data-invalid="!!co.errors.value.pickupStore || undefined">
               <FieldLabel for="co-store">Pickup store</FieldLabel>
-              <Select v-model="coStore">
-                <SelectTrigger id="co-store" class="w-full"><SelectValue placeholder="Choose a store" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="s in ['Downtown', 'Riverside', 'Airport']" :key="s" :value="s">{{ s }}</SelectItem>
-                </SelectContent>
-              </Select>
+              <OptionSelect id="co-store" v-model="coStore" :options="toOptions(['Downtown', 'Riverside', 'Airport'])" placeholder="Choose a store" class="w-full" />
               <FieldError v-if="co.errors.value.pickupStore">{{ co.errors.value.pickupStore }}</FieldError>
             </Field>
             <div class="flex items-center justify-between"><Label for="co-gift">This is a gift</Label><Switch id="co-gift" v-model="coGift" /></div>
@@ -208,7 +199,7 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
           <CardDescription>Dynamic rows with per-row and whole-list validation.</CardDescription>
         </CardHeader>
         <form novalidate @submit="submitInvite">
-          <CardContent class="space-y-4">
+          <CardContent class="@container/form space-y-4">
             <Field :data-invalid="!!inv.errors.value.team || undefined">
               <FieldLabel for="inv-team">Team name</FieldLabel>
               <Input id="inv-team" v-model="invTeam" v-bind="invTeamAttrs" />
@@ -217,16 +208,11 @@ const memberError = (i: number, key: 'email' | 'role') => (inv.errors.value as R
             <fieldset class="space-y-2">
               <legend class="mb-2 text-sm font-medium">Members</legend>
               <div v-for="(m, i) in members" :key="m.key" class="flex items-start gap-2">
-                <div class="flex-1">
+                <div class="min-w-0 flex-1">
                   <Input v-model="m.value.email" type="email" :placeholder="`member${i + 1}@example.com`" :aria-label="`Member ${i + 1} email`" :aria-invalid="!!memberError(i, 'email')" />
                   <p v-if="memberError(i, 'email')" class="text-destructive mt-1 text-xs">{{ memberError(i, 'email') }}</p>
                 </div>
-                <Select v-model="m.value.role">
-                  <SelectTrigger class="w-28" :aria-label="`Member ${i + 1} role`"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem v-for="r in ['viewer', 'editor', 'admin']" :key="r" :value="r" class="capitalize">{{ r }}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <OptionSelect v-model="m.value.role" :options="toOptions(['viewer', 'editor', 'admin'])" class="w-28" option-class="capitalize" :aria-label="`Member ${i + 1} role`" />
                 <Button type="button" variant="ghost" size="icon" :aria-label="`Remove member ${i + 1}`" :disabled="members.length === 1" @click="removeMember(i)"><Trash2Icon /></Button>
               </div>
               <p v-if="inv.errors.value.members" class="text-destructive text-sm">{{ inv.errors.value.members }}</p>

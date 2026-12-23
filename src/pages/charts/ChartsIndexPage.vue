@@ -15,7 +15,7 @@ import { CHART_DEMOS } from '@/data/charts'
     >
       <template #actions><DemoBadge label="Synthetic datasets" /></template>
     </PageHeader>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @5xl/main:grid-cols-3">
       <RouterLink
         v-for="(demo, i) in CHART_DEMOS"
         :key="demo.slug"
