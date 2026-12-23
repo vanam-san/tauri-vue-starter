@@ -133,7 +133,7 @@ doc/                    architecture diagram, technical log, stack inventory, re
 
 ## Versioning
 
-`VERSION` is the single source of truth (currently `1.0.0`). It is mirrored in `package.json`,
+`VERSION` is the single source of truth (see the file for the current version). It is mirrored in `package.json`,
 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and the crate's entry in
 `src-tauri/Cargo.lock`. Vite injects it into the frontend as `__APP_VERSION__`.
 `tauri.conf.json` also sets the macOS bundle version, the Linux package versions and the Android

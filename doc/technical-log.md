@@ -268,7 +268,8 @@ Committed in `6ea1ea5`.
 
 - **Date:** 2026-12-15 07:20:06 +0530
 - **Changed paths:** `M` `.github/workflows/release.yml`; `M` `src/__tests__/phase5.test.ts`;
-  `M` `CHANGELOG.md`, `doc/technical-log.md`.
+  `M` `CHANGELOG.md`, `doc/technical-log.md`,
+  `doc/development.md`.
 - **Description:** The first release dry run (run 49439819901) failed the Android job: under
   the runner's `bash -e -o pipefail`, `yes | sdkmanager --licenses` failed on `yes`'s broken
   pipe. The licence step now ignores only `yes`'s exit status. The APK version check had the
@@ -282,7 +283,8 @@ Committed in `6ea1ea5`.
 - **Date:** 2026-12-15 07:38:52 +0530
 - **Changed paths:** `M` `README.md`; `R` `docs/screenshots/android.png` →
   `docs/screenshots/android-dashboard.png`; `A` `docs/screenshots/android-drawer.png`,
-  `docs/screenshots/android-components.png`; `M` `CHANGELOG.md`, `doc/technical-log.md`.
+  `docs/screenshots/android-components.png`; `M` `CHANGELOG.md`, `doc/technical-log.md`,
+  `doc/development.md`.
 - **Description:** Splits the README screenshot gallery into Desktop and Android sections with
   captions. Desktop shows the dashboard (light and dark), charts and calendar in pairs and the
   Kanban board on its own row. Android shows three emulator screenshots (dashboard, navigation
@@ -448,10 +450,10 @@ Committed in `6ea1ea5`.
   original line as a comment for restoring. The macOS signing step and Apple secrets are
   unchanged. Tests check both the active matrices and the commented-out lines.
 
-## Uncommitted working-tree changes (lean starter)
+## cbf6643fcbf163038ccaeef4e9578721365082b1 — feat: slim the template down to a starter with tablet and Android layouts
 
-Not yet committed (branch `feat/lean-starter`, from `master` `3fed3e7`); reconcile with the commit
-ID on the next refresh.
+- **Date:** 2026-12-23 21:26:35 +0530
+- **Scope:** 81 files changed (+548 / −3167), 22 deleted. On branch `feat/lean-starter`.
 
 - **Changed paths:**
   - `D` `src/pages/{calendar,kanban,chat,files,media,editors,maps}/**`,
@@ -474,3 +476,14 @@ ID on the next refresh.
   and mobile drawer use plain touch scrolling, which fixes a list that was cut off without
   scrolling. In-page section links scroll to their section, and the header stays in place. macOS returns to the CI and release matrices. The README is rewritten as a step-by-step
   guide with new screenshots.
+
+## Release preparation snapshot (v1.2.0)
+
+Commit ID assigned after this snapshot; reconcile on the next refresh.
+
+- **Changed paths:** `M` `VERSION`, `package.json`, `src-tauri/tauri.conf.json`,
+  `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `CHANGELOG.md`, `doc/technical-log.md`,
+  `doc/development.md`.
+- **Description:** `bun run version:auto` bumped 1.1.0 → 1.2.0 (minor: one `feat` commit since
+  `v1.1.0`; Android versionCode 1001000 → 1002000) and moved the `[Unreleased]` notes under
+  `## [1.2.0]`. The `v1.2.0` tag is created by `release-tag.yml` when this reaches `master`.
