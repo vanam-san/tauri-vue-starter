@@ -220,9 +220,11 @@ commit SHA.
      with their signing status, and a link to the diff since the previous release tag.
   6. Creates a **draft** GitHub release with those notes. A maintainer reviews it and publishes
      it on GitHub.
-- **macOS runners:** GitHub's hosted macOS runners were unavailable for v1.0.0 and v1.1.0, and a job
-  that never gets a runner blocks the release. If that happens, re-run the failed jobs from the
-  workflow run's page (**Re-run failed jobs**); the finished builds are kept.
+- **macOS paused in releases:** a macOS job that never gets a GitHub runner blocks the release, so
+  both macOS entries in `release.yml` are commented out. In trial run 51375812915 (2026-12-23) the
+  Apple Silicon build passed, but the Intel job never got a runner and was cancelled. To restore
+  macOS, uncomment the entries and use the "With macOS" `--require` list next to the current one.
+  CI still checks macOS.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
   same builds and checks and keeps the packages as workflow artifacts, but creates no release.
   Without the Android signing secrets it still builds, with the APK and AAB marked `_unsigned`.
@@ -268,7 +270,7 @@ base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
 | Linux (AppImage, deb, rpm) | Release bundles built in Docker; headless smoke test passes (debug binary) |
 | Android (APK, AAB) | arm64 release APK/AAB (unsigned) and x86_64 debug APK built in Docker; checked on the Android 17 emulator |
 | Windows (NSIS, MSI) | Built by the release workflow on `windows-latest`; shipped in v1.0.0 and v1.1.0 |
-| macOS (DMG, .app) | Built by the release workflow on `macos-latest` (Apple Silicon and Intel). v1.0.0 shipped an x64 DMG; v1.1.0 has no macOS build because no runner was available |
+| macOS (DMG, .app) | Paused in releases: no dependable GitHub macOS runner. v1.0.0 shipped an x64 DMG; v1.1.0 and later have no macOS build. CI still compiles it |
 
 ## Troubleshooting
 

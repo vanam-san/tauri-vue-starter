@@ -124,16 +124,19 @@ jobs:
             target: x86_64-pc-windows-msvc
             bundles: nsis,msi
             require: nsis:x64,msi:x64
-          - name: macos-aarch64
-            os: macos-latest
-            target: aarch64-apple-darwin
-            bundles: app,dmg
-            require: dmg:aarch64
-          - name: macos-x64
-            os: macos-latest # Apple Silicon runner, cross-compiling for Intel
-            target: x86_64-apple-darwin
-            bundles: app,dmg
-            require: dmg:x64
+          # macOS paused: a job that never gets a GitHub macOS runner blocks the release. To
+          # restore it, uncomment both entries and use the "With macOS" --require list in the
+          # publish job. The macOS signing step below only runs on a macOS runner.
+          # - name: macos-aarch64
+          #   os: macos-latest
+          #   target: aarch64-apple-darwin
+          #   bundles: app,dmg
+          #   require: dmg:aarch64
+          # - name: macos-x64
+          #   os: macos-latest # Apple Silicon runner, cross-compiling for Intel
+          #   target: x86_64-apple-darwin
+          #   bundles: app,dmg
+          #   require: dmg:x64
           - name: linux-amd64
             os: ubuntu-22.04 # older glibc, so the AppImage runs on more distributions
             target: x86_64-unknown-linux-gnu
@@ -272,7 +275,8 @@ jobs:
           merge-multiple: true
       - name: Name gate, checksums and manifest
         run: |
-          args=(--release --require "nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
+          # With macOS: nsis:x64,msi:x64,dmg:aarch64,dmg:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a
+          args=(--release --require "nsis:x64,msi:x64,appimage:amd64,deb:amd64,rpm:x86_64,apk:arm64-v8a,aab:arm64-v8a")
           if [ -n "$RELEASE_TAG" ]; then args+=(--tag "$RELEASE_TAG"); fi
           bun run release:manifest "${args[@]}"
           (cd dist-artifacts && sha256sum --check --strict SHA256SUMS.txt)

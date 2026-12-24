@@ -477,9 +477,7 @@ Committed in `6ea1ea5`.
   scrolling. In-page section links scroll to their section, and the header stays in place. macOS returns to the CI and release matrices. The README is rewritten as a step-by-step
   guide with new screenshots.
 
-## Release preparation snapshot (v1.2.0)
-
-Commit ID assigned after this snapshot; reconcile on the next refresh.
+## 9bf9bfe2050eda7f8e76508b5e2e68a86f8eea9f — chore(release): v1.2.0
 
 - **Changed paths:** `M` `VERSION`, `package.json`, `src-tauri/tauri.conf.json`,
   `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `CHANGELOG.md`, `doc/technical-log.md`,
@@ -487,3 +485,13 @@ Commit ID assigned after this snapshot; reconcile on the next refresh.
 - **Description:** `bun run version:auto` bumped 1.1.0 → 1.2.0 (minor: one `feat` commit since
   `v1.1.0`; Android versionCode 1001000 → 1002000) and moved the `[Unreleased]` notes under
   `## [1.2.0]`. The `v1.2.0` tag is created by `release-tag.yml` when this reaches `master`.
+
+## Snapshot: pause macOS in the release workflow
+
+Commit ID assigned after this snapshot; reconcile on the next refresh.
+
+- **Changed paths:** `M` `.github/workflows/release.yml`, `src/__tests__/phase5.test.ts`,
+  `CHANGELOG.md`, `README.md`, `doc/architecture.md`, `doc/development.md`,
+  `doc/technical-log.md`.
+- **Description:** Comments out both macOS release builds and drops the DMGs from the required
+  files, because the Intel job in trial run 51375812915 never got a runner. CI keeps macOS.
