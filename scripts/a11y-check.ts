@@ -20,7 +20,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { NAV_SECTIONS } from '../src/config/navigation'
-import { buildDebugBinary, ensureDisplay, navigate, OUT, ROOT, Session, sleep, waitFor, waitForApp, withTauriDriver } from './lib/tauri-webdriver'
+import { buildDebugBinary, ensureDisplay, navigate, OUT, ROOT, Session, setViewport, sleep, waitFor, waitForApp, withTauriDriver } from './lib/tauri-webdriver'
 
 type Impact = 'minor' | 'moderate' | 'serious' | 'critical'
 interface Node {
@@ -75,14 +75,6 @@ function loadAllowlist(): AllowEntry[] {
 function allowed(entries: AllowEntry[], rule: string, route: string, target: string[]): boolean {
   const selector = target.join(' ')
   return entries.some((e) => e.rule === rule && selector.includes(e.target) && (!e.route || route.startsWith(e.route)))
-}
-
-async function setViewport(s: Session, width: number, height: number): Promise<void> {
-  // Resize the app window through the window plugin (the same API the Native
-  // Playground uses), then wait for the layout to follow.
-  await s.invoke('plugin:window|set_size', { label: 'main', value: { Logical: { width, height } } })
-  await waitFor(`a ${width} px viewport`, () => s.sync<boolean>('return Math.abs(window.innerWidth - arguments[0]) <= 2', width), 10_000)
-  await sleep(400)
 }
 
 async function settle(s: Session, route: string): Promise<void> {

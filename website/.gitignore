@@ -1,0 +1,3 @@
+# Written by scripts/sync-docs.ts from ../doc, ../CHANGELOG.md and ../public
+/src/content/docs/reference/
+/public/favicon.svg

@@ -1,0 +1,31 @@
+{
+  "name": "tauri-vue-ui-template-docs",
+  "private": true,
+  "description": "Documentation site for Tauri Vue UI Template (Astro Starlight)",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "scripts": {
+    "sync": "bun scripts/sync-docs.ts",
+    "dev": "bun scripts/sync-docs.ts && astro dev",
+    "build": "bun scripts/sync-docs.ts && astro build && bun scripts/check-links.ts",
+    "preview": "astro preview",
+    "typecheck": "bun scripts/sync-docs.ts && astro check",
+    "test": "bun test",
+    "screenshots:optimize": "bun scripts/optimize-screenshots.ts"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3",
+    "mermaid": "^13.0.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/bun": "^1.4.5",
+    "typescript": "~6.0.0"
+  }
+}

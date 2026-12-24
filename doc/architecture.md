@@ -1,7 +1,6 @@
 # Architecture
 
-Generated from the repository structure at commit `3fed3e7` plus the uncommitted lean-starter
-changes. Refresh when components or their relationships change.
+Generated from the repository structure at commit `7ec5fdb` plus the documentation site. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
@@ -72,6 +71,7 @@ flowchart TB
     docker["Docker toolchain image<br/>+ Xvfb, D-Bus, WebKitWebDriver, tauri-driver"]
     wdlib["scripts/lib/tauri-webdriver.ts<br/>Xvfb + tauri-driver session harness"]
     smoke["scripts/smoke-native.ts<br/>two launches via WebDriver, restart persistence"]
+    shots["scripts/screenshots.ts<br/>README and website screenshots,<br/>then website/scripts/optimize-screenshots.ts → doc/screenshots/*.webp"]
     a11y["scripts/a11y-check.ts<br/>axe-core in the real webview: every route,<br/>1440/375 px, light/dark → test-results/a11y-report.json"]
     version["VERSION → package.json, tauri.conf.json, Cargo.toml, Cargo.lock, CHANGELOG<br/>scripts/version.ts (bump) · scripts/release-check.ts (tag, changelog, versionCode, bump vs commits)"]
     androidimg["Android toolchain image<br/>JDK 25 LTS · SDK 37 · NDK r30 · Rust Android targets<br/>(+ headless emulator target)"]
@@ -79,8 +79,8 @@ flowchart TB
     manifest["scripts/release-manifest.ts<br/>name gate · SHA256SUMS.txt · release-manifest.json"]
     notes["scripts/release-notes.ts<br/>changelog groups · downloads table · compare link"]
   end
-  docker --> bun --> smoke & a11y
-  smoke & a11y --> wdlib
+  docker --> bun --> smoke & a11y & shots
+  smoke & a11y & shots --> wdlib
   docker --> androidimg -- "tauri android build" --> android
   Backend -- "bundle/ outputs" --> collect
   android -- "APK / AAB" --> collect
@@ -91,9 +91,22 @@ flowchart TB
     tagwf["release-tag.yml (push to master changing VERSION)<br/>skip if tagged → release:check --release (bump vs commits)<br/>→ tag merge commit vX.Y.Z → call release.yml"]
     rel["release.yml (called with the tag, pushed tag, or manual dry run)<br/>validate → build Windows · Linux · Android<br/>→ collect + gate → checksums + manifest → notes → draft release"]
     androidwf["android-build.yml (workflow_call)<br/>setup-gradle cache · Gradle 429 retries · tauri android build<br/>debug APK (CI) or release APK + AAB (release)"]
+    pageswf["pages.yml (push to master changing the site, doc/ or changelog)<br/>build with Bun → deploy to GitHub Pages"]
     gcache[("GitHub Actions cache<br/>Gradle downloads, saved on master")]
     secrets[("Repository secrets<br/>optional Windows / Apple signing<br/>Android release keystore (required for a release)<br/>optional Android debug keystore")]
   end
+  subgraph Website["Documentation site (website/) — Astro Starlight"]
+    wsync["scripts/sync-docs.ts<br/>doc/*.md + CHANGELOG.md → Reference pages"]
+    wsite["src/content/docs/<br/>start · features · guides · reference (generated)"]
+    wumami["umami.ts<br/>tracking script only when a website ID is set"]
+    wlinks["scripts/check-links.ts<br/>internal links, images and headings in dist/"]
+  end
+  wsync --> wsite --> wlinks
+  wumami --> wsite
+  navcfg -. "docs.test.ts: every section has a page" .-> wsite
+  ci -- "website job: typecheck, test, build" --> Website
+  pageswf -- "build" --> Website
+  secrets -. "PUBLIC_UMAMI_WEBSITE_ID" .-> pageswf
   ci -. "runs" .-> bun
   ci -- "debug: true → debug APK artifact" --> androidwf
   rel -- "debug: false → release-android-arm64" --> androidwf
@@ -115,9 +128,15 @@ flowchart TB
 
 ## Responsibilities
 
+- **Documentation site** (`website/`) is a separate Astro Starlight package, so its dependencies never
+  reach the app. The app's ESLint, Vite watcher and Tailwind scan ignore it.
+  - `doc/` and `CHANGELOG.md` stay the source of the Reference pages; the copies are git-ignored.
+  - `umami.ts` adds the analytics script from `PUBLIC_UMAMI_*` and stops the build on malformed values.
+    The app has no analytics.
+
 - **Navigation config** (`src/config/navigation.ts`) defines the 8 showcase sections. The router,
-  sidebar, mobile drawer, bottom bar, breadcrumbs and command palette all derive from it. Every
-  section now has a page in `src/router/pages.ts`.
+  sidebar, mobile drawer, bottom bar, breadcrumbs and command palette all derive from it. Each
+  section's page is set in `src/router/pages.ts`.
 - **Adaptive layout.** Below 768 px, and always on Android, the mobile layout is used.
   - The routed page's scroll container is the `main` container (`@container/main`). Page grids use
     container queries (`@xl/main:`, 576 px), so they switch to two columns by the space they really

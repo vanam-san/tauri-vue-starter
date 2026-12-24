@@ -488,7 +488,7 @@ describe('workflows', () => {
 
   it('use Bun only, with the pinned version and a frozen lockfile', () => {
     expect(both).not.toMatch(/\b(npm|npx|pnpm|yarn)\b|setup-node/)
-    expect(ci.match(/bun-version-file: \.bun-version/g)?.length).toBe(2)
+    expect(ci.match(/bun-version-file: \.bun-version/g)?.length).toBe(3)
     expect(release.match(/bun-version-file: \.bun-version/g)?.length).toBe(3)
     expect(android.match(/bun-version-file: \.bun-version/g)?.length).toBe(1)
     expect(both).not.toMatch(/bun install(?! --frozen-lockfile)/)

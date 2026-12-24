@@ -2,7 +2,7 @@
 
 Sources: `package.json`, `bun.lock`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`,
 `docker/toolchain.Dockerfile`, `docker/android.Dockerfile`, `src-tauri/gen/android/**/*.gradle.kts`,
-`.bun-version`, `.github/workflows/*.yml`. Versions are those resolved in the lockfiles
+`.bun-version`, `.github/workflows/*.yml`, `website/package.json`, `website/bun.lock`. Versions are those resolved in the lockfiles
 unless stated otherwise.
 
 ## Toolchain
@@ -16,6 +16,7 @@ unless stated otherwise.
 | shadcn-vue CLI | unpinned (`bunx --bun shadcn-vue@latest`) | used once to vendor components into `src/components/ui` |
 | tauri-driver | 2.2.0 | `ARG TAURI_DRIVER_VERSION` in Dockerfile (`cargo install --locked`); used by `scripts/smoke-native.ts` |
 | WebKitWebDriver (`webkit2gtk-driver`), Xvfb, xauth, D-Bus | Debian packages (webkit2gtk-driver 2.54.3 at image build) | Dockerfile apt packages, not version-pinned |
+| Inter (`fonts-inter`) | Debian package | Dockerfile apt package, not version-pinned; the app's preferred font, for `bun run screenshots` |
 
 ## Android toolchain (`docker/android.Dockerfile`, Compose profile `android`)
 
@@ -87,6 +88,21 @@ unless stated otherwise.
 | happy-dom | 21.0.4 | Test DOM |
 | axe-core | 4.14.1 (exact) | Accessibility rules injected into the real webview by `bun run a11y:check` |
 
+## Documentation site (`website/`)
+
+A separate package with its own `website/bun.lock`; none of it ships in the app.
+
+| Package | Resolved | Purpose |
+|---|---|---|
+| astro | 7.5.3 | Static site generator, run with Bun |
+| @astrojs/starlight | 0.43.4 | Documentation theme, search and navigation |
+| mermaid | 13.0.0 | Draws the architecture diagram in the browser; loaded only on pages with a diagram |
+| sharp | 0.35.6 | Screenshot optimisation, by hand (`screenshots:optimize`) and at build time |
+| @astrojs/check (dev) | 0.9.12 | Type checking |
+| typescript (dev) | 6.0.3 | |
+| @types/bun (dev) | 1.5.0 | |
+
+Umami is a hosted script, not a dependency. Its address comes from `PUBLIC_UMAMI_SCRIPT_URL`.
 
 ## Rust crates (direct)
 
@@ -126,6 +142,8 @@ points to.
 | `actions/setup-java` | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880`; Temurin `JAVA_VERSION: 25` (LTS; major only, latest patch) |
 | `gradle/actions/setup-gradle` | v6.5.0 | `e8fca55a592a1b6a1217db26eec54c8faaf5aceb`; `cache-provider: basic` (GitHub Actions cache only); also validates the Gradle wrapper checksum |
 | `actions/upload-artifact` / `download-artifact` | v7.0.2 / v8.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` / `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `actions/upload-pages-artifact` | v5.0.1 | `184611a949513b20f61dfa428290541c8711cfdf`; `pages.yml` |
+| `actions/deploy-pages` | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346`; `pages.yml` |
 | Runners | `ubuntu-24.04`, `ubuntu-22.04` (Linux release builds), `windows-latest`, `macos-latest` | `-latest` labels float with GitHub's images |
 | Android SDK in CI | `platforms;android-37.0`, build-tools 37.0.0, NDK 30.0.16248370 | installed with the runner's preinstalled `sdkmanager` in `android-build.yml`; same values as the Android Dockerfile |
 | Gradle download retries | 8 attempts, 2000 ms initial back-off | Gradle internal system properties set in the runner's `~/.gradle/gradle.properties` (Gradle 9.9.2 retries HTTP 408 and 429; defaults 3 and 1000 ms) |
@@ -148,4 +166,4 @@ only typed commands with bound parameters, and the bundled SQLite builds for And
 - The lazily loaded chart-demo chunk (ECharts) is about 541 kB minified (182 kB gzip) and triggers
   Vite's 500 kB warning.
 - `@unovis/ts` causes a `maplibre-gl-worker` (about 485 kB) to be emitted to `dist/` although no page
-  loads it. Worth excluding in a later phase to shrink installers.
+  loads it.

@@ -1,0 +1,3 @@
+# Same rule as the app: Bun runs every package binary, Node.js is not used.
+[run]
+bun = true

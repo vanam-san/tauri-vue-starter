@@ -1,0 +1,55 @@
+---
+import Default from '@astrojs/starlight/components/MarkdownContent.astro'
+---
+
+<Default><slot /></Default>
+
+<script>
+  // Mermaid is large, so only pages with a diagram load it.
+  const diagrams = [...document.querySelectorAll<HTMLElement>('pre.mermaid')]
+  if (diagrams.length) {
+    const sources = diagrams.map((el) => el.textContent ?? '')
+    const { default: mermaid } = await import('mermaid')
+
+    const draw = async () => {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: document.documentElement.dataset.theme === 'light' ? 'default' : 'dark',
+        flowchart: { useMaxWidth: false },
+      })
+      for (const [i, el] of diagrams.entries()) {
+        try {
+          const { svg } = await mermaid.render(`diagram-${i}`, sources[i]!)
+          el.innerHTML = svg
+        } catch (error) {
+          // Leave the readable source in place.
+          console.error('Could not draw the diagram', error)
+        }
+      }
+    }
+
+    let drawing = draw()
+    for (const el of diagrams) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'diagram-size'
+      const setFull = (full: boolean) => {
+        el.classList.toggle('full-size', full)
+        button.textContent = full ? 'Fit diagram to page' : 'Show diagram at full size'
+        // Start in the middle: the edges of a wide diagram are mostly empty.
+        el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+      }
+      button.addEventListener('click', () => setFull(!el.classList.contains('full-size')))
+      setFull(false)
+      el.before(button)
+      // Lets the keyboard scroll it.
+      el.tabIndex = 0
+      el.setAttribute('role', 'region')
+      el.setAttribute('aria-label', 'Diagram')
+    }
+
+    new MutationObserver(() => {
+      drawing = drawing.then(draw)
+    }).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+  }
+</script>

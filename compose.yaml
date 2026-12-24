@@ -55,10 +55,27 @@ services:
     volumes:
       - .:/app
 
+  # Documentation site (website/): `docker compose run --rm --service-ports website bun run dev`,
+  # then http://localhost:4322/tauri-vue-starter/. It needs only Bun, not the Tauri toolchain.
+  website:
+    profiles: ["website"]
+    image: oven/bun:1.4.5
+    working_dir: /app/website
+    environment:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      # Listen outside the container and poll for file changes (see astro.config.ts).
+      VITE_USE_POLLING: "1"
+    volumes:
+      - .:/app
+      - website-node-modules:/app/website/node_modules
+    ports:
+      - "4322:4321"
+
 volumes:
   gradle-cache:
   android-home:
   node_modules:
+  website-node-modules:
   cargo-registry:
   cargo-git:
   cargo-target:

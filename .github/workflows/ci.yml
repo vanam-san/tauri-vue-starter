@@ -1,4 +1,4 @@
-# Continuous integration: frontend checks with Bun, Rust checks and a native Tauri compile
+# Continuous integration: frontend and docs site checks with Bun, Rust checks and a native Tauri compile
 # on Linux, Windows and macOS, and an installable Android debug APK (android-build.yml).
 # Bun is the only JavaScript tool used.
 # Third-party actions are pinned to full commit SHAs (version in the trailing comment).
@@ -40,6 +40,24 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run release:check
+
+  # The site is published from master by pages.yml; this only checks that it builds.
+  website:
+    name: Docs site (types, tests, build, links)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
 
   native:
     name: Native (${{ matrix.os }})

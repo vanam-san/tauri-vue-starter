@@ -33,4 +33,9 @@ RUN apt-get update \
     && rm -rf "${CARGO_HOME}/registry" "${CARGO_HOME}/git" \
     && tauri-driver --help >/dev/null && which WebKitWebDriver
 
+# The app's preferred font, so `bun run screenshots` looks like the app on a normal desktop.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-inter \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
