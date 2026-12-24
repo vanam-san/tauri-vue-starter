@@ -7,9 +7,11 @@ with your own screens. The code supports macOS, but releases currently have no m
 Built with Tauri 2, Rust, Vue 3, TypeScript, Tailwind CSS 4 and shadcn-vue. **Bun** is the only
 JavaScript tool you need; Node.js and npm are not used.
 
+**[Read the documentation](https://vanam-san.github.io/tauri-vue-starter/)**
+
 <p align="center">
-  <img src="docs/screenshots/dashboard-light.png" alt="Dashboard in light mode with metric cards, a revenue chart and traffic sources" width="49%">
-  <img src="docs/screenshots/dashboard-dark.png" alt="The same dashboard in dark mode" width="49%">
+  <img src="doc/screenshots/desktop/dashboard-light.webp" alt="Dashboard in light mode with metric cards, a revenue chart and traffic sources" width="49%">
+  <img src="doc/screenshots/desktop/dashboard-dark.webp" alt="The same dashboard in dark mode" width="49%">
 </p>
 
 ## Quick start
@@ -78,22 +80,24 @@ This builds for the system you are on. For Android, see the
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/charts.png" alt="Line chart page with a controls panel" width="49%">
-  <img src="docs/screenshots/tables.png" alt="Customer table with search, a status filter and paging" width="49%">
+  <img src="doc/screenshots/desktop/charts.webp" alt="Line chart page with a controls panel" width="49%">
+  <img src="doc/screenshots/desktop/tables.webp" alt="Customer table with search, a status filter and paging" width="49%">
+  <img src="doc/screenshots/desktop/buttons.webp" alt="Button playground with a properties panel" width="49%">
+  <img src="doc/screenshots/desktop/native.webp" alt="Native Playground with app details, clipboard and SQLite notes" width="49%">
   <br>
-  <em>Charts and data tables on desktop</em>
+  <em>Charts, data tables, components and native features on desktop</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-tablet.png" alt="Dashboard in two columns on a tablet, with the sidebar collapsed to icons" width="50%">
+  <img src="doc/screenshots/tablet/dashboard.webp" alt="Dashboard in two columns on a tablet, with the sidebar collapsed to icons" width="50%">
   <br>
   <em>Two columns on a tablet</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/android-dashboard.png" alt="Dashboard in the Android app with bottom navigation" width="30%">
-  <img src="docs/screenshots/android-drawer.png" alt="Navigation drawer in the Android app, listing every section" width="30%">
-  <img src="docs/screenshots/android-picker.png" alt="Android's system picker, opened from a dropdown in the app" width="30%">
+  <img src="doc/screenshots/android/dashboard.webp" alt="Dashboard in the Android app with bottom navigation" width="30%">
+  <img src="doc/screenshots/android/drawer.webp" alt="Navigation drawer in the Android app, listing every section" width="30%">
+  <img src="doc/screenshots/android/picker.webp" alt="Android's system picker, opened from a dropdown in the app" width="30%">
   <br>
   <em>Android: dashboard, navigation drawer and the system picker</em>
 </p>
@@ -104,7 +108,8 @@ This builds for the system you are on. For Android, see the
    `identifier` (`dev.uitemplate.tauri` is a placeholder). If you build for Android, regenerate its
    project afterwards; the [development guide](doc/development.md#android) explains how.
 2. **Add a section.** Create a page in `src/pages/`, list it in `src/config/navigation.ts`, and
-   connect the two in `src/router/pages.ts`. The menus, routes and search update themselves.
+   connect the two in `src/router/pages.ts`. The menus, routes and search update themselves. Then
+   describe it in `website/src/content/docs/features/`; a test checks that every section has a page.
 3. **Remove a section.** Delete its entries from those two files, then delete its page.
 
 | Folder | What's in it |
@@ -114,6 +119,8 @@ This builds for the system you are on. For Android, see the
 | `src/config/` | Navigation, theme and settings options |
 | `src-tauri/` | The Rust side: commands, database and permissions |
 | `scripts/` | Version, release and test scripts |
+| `website/` | The documentation site |
+| `doc/` | Technical documents and screenshots |
 
 ## Check your changes
 
@@ -135,6 +142,7 @@ With Docker, put `docker compose run --rm dev` in front of each command.
 
 ## Learn more
 
+- [Documentation site](https://vanam-san.github.io/tauri-vue-starter/): features, guides and reference
 - [Development guide](doc/development.md): all commands, Android, signing, releases and
   troubleshooting
 - [Architecture](doc/architecture.md) and [technology stack](doc/tech-stack.md)

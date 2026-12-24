@@ -30,6 +30,7 @@
     "release:check": "bun scripts/release-check.ts",
     "smoke:native": "bun scripts/smoke-native.ts",
     "a11y:check": "bun scripts/a11y-check.ts",
+    "screenshots": "bun scripts/screenshots.ts",
     "bundles:collect": "bun scripts/collect-bundles.ts",
     "release:manifest": "bun scripts/release-manifest.ts",
     "release:notes": "bun scripts/release-notes.ts"

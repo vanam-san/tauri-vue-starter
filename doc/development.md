@@ -1,8 +1,8 @@
 # Development guide
 
 Reference material for working on the template: every command, Android setup, release naming,
-versioning, the release workflow and troubleshooting. Start with the [README](../README.md) for
-an overview and the quick start.
+versioning and the release workflow. Start with the [README](../README.md) for an overview and the
+quick start. If something fails, see [Troubleshooting](troubleshooting.md).
 
 ## Commands
 
@@ -22,6 +22,7 @@ an overview and the quick start.
 | Native dev window | `bun run tauri dev` | not available (no display in the container) |
 | Native build | `bun run tauri build` | `./scripts/docker.ps1 bun run tauri build` (Linux bundles) |
 | Show version | `bun run version:show` | `./scripts/docker.ps1 bun run version:show` |
+| Retake desktop and tablet screenshots | — | `docker compose run --rm dev bun run screenshots`, then `docker compose run --rm website bun run screenshots:optimize` |
 | Bump version (see [Versioning](#versioning)) | `bun run version:patch` / `version:minor` / `version:major` | `./scripts/docker.ps1 bun run version:patch` |
 | Check version sync | `bun run release:check` | `./scripts/docker.ps1 bun run release:check` |
 | Collect bundles with release names | `bun run bundles:collect` | `./scripts/docker.ps1 bun run bundles:collect` |
@@ -30,6 +31,8 @@ an overview and the quick start.
 | Build Android toolchain image | — | `./scripts/docker.ps1 -Android -Build` |
 | Android release APK + AAB (arm64) | `bun run tauri android build --apk --aab --target aarch64` | `./scripts/docker.ps1 -Android bun run tauri android build --apk --aab --target aarch64` |
 | Android debug APK (emulator, x86_64) | `bun run tauri android build --debug --apk --target x86_64` | `./scripts/docker.ps1 -Android bun run tauri android build --debug --apk --target x86_64` |
+| Documentation site: install, preview | `bun install`, `bun run dev` (in `website/`) | `docker compose run --rm website bun install`, then `docker compose run --rm --service-ports website bun run dev` (http://localhost:4322/tauri-vue-starter/) |
+| Documentation site: check | `bun run typecheck`, `bun run test`, `bun run build` (in `website/`) | `docker compose run --rm website bun run build` |
 | Android dev on a device | `bun run tauri android dev` | not available (no device access from the container) |
 
 How the Docker setup works:
@@ -122,13 +125,17 @@ src-tauri/
   capabilities/         default.json (all platforms), desktop.json (desktop only), mobile.json (Android/iOS)
   gen/android/          Android Gradle project (from `tauri android init`, committed)
 scripts/                version.ts, release-check.ts, release-manifest.ts, collect-bundles.ts,
-                        smoke-native.ts, a11y-check.ts (+ a11y-allowlist.json), docker.ps1;
+                        smoke-native.ts, screenshots.ts, a11y-check.ts (+ a11y-allowlist.json), docker.ps1;
                         lib/ holds the tested naming/version rules and the WebDriver harness
 .github/workflows/      ci.yml (checks + debug APK on every PR), release-tag.yml (release PR merged
                         → tag → release.yml), release.yml (tag → draft release),
-                        android-build.yml (Android build shared by CI and the release)
+                        android-build.yml (Android build shared by CI and the release),
+                        pages.yml (documentation site → GitHub Pages)
 docker/                 toolchain image, Android toolchain + emulator image
-doc/                    architecture diagram, technical log, stack inventory, releases
+doc/                    this guide, troubleshooting, architecture diagram, technical log, stack
+                        inventory, releases; screenshots/ is shared by the README and the website
+website/                documentation site (Astro Starlight) with its own package.json and bun.lock;
+                        its Reference pages are generated from doc/ and CHANGELOG.md
 ```
 
 ## Versioning
@@ -221,8 +228,7 @@ commit SHA.
   6. Creates a **draft** GitHub release with those notes. A maintainer reviews it and publishes
      it on GitHub.
 - **macOS paused in releases:** a macOS job that never gets a GitHub runner blocks the release, so
-  both macOS entries in `release.yml` are commented out. In trial run 51375812915 (2026-12-23) the
-  Apple Silicon build passed, but the Intel job never got a runner and was cancelled. To restore
+  both macOS entries in `release.yml` are commented out. To restore
   macOS, uncomment the entries and use the "With macOS" `--require` list next to the current one.
   CI still checks macOS.
 - **Dry run:** start the Release workflow by hand (Actions → Release → Run workflow). It runs the
@@ -263,55 +269,31 @@ keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -storepas
 base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
 ```
 
+## Documentation site
+
+The site in `website/` is built with Astro Starlight and published at
+<https://vanam-san.github.io/tauri-vue-starter/>.
+
+- **Content:** pages are in `website/src/content/docs/`. `website/scripts/sync-docs.ts` generates the
+  Reference pages from this folder and `CHANGELOG.md` before every build.
+- **Checks:** CI's `website` job type-checks, tests and builds it. The build ends with
+  `website/scripts/check-links.ts`, which fails on broken internal links, images and headings.
+- **Publishing:** `pages.yml` runs on pushes to `master` that change the site, `doc/` or the
+  changelog, or by hand. It needs Settings → Pages → Source set to **GitHub Actions**.
+- **Analytics:** optional Umami, for the site only. `pages.yml` reads the secret
+  `PUBLIC_UMAMI_WEBSITE_ID` and the variables `PUBLIC_UMAMI_SCRIPT_URL` and `PUBLIC_UMAMI_DOMAINS`;
+  `website/.env.example` describes them. Without the ID the site has no tracking script.
+- **Address:** a fork changes `website/site.config.ts`.
+
 ## Platform builds
 
 | Platform | Status |
 |---|---|
 | Linux (AppImage, deb, rpm) | Release bundles built in Docker; headless smoke test passes (debug binary) |
 | Android (APK, AAB) | arm64 release APK/AAB (unsigned) and x86_64 debug APK built in Docker; checked on the Android 17 emulator |
-| Windows (NSIS, MSI) | Built by the release workflow on `windows-latest`; shipped in v1.0.0 and v1.1.0 |
+| Windows (NSIS, MSI) | Built by the release workflow on `windows-latest`; shipped in every release so far |
 | macOS (DMG, .app) | Paused in releases: no dependable GitHub macOS runner. v1.0.0 shipped an x64 DMG; v1.1.0 and later have no macOS build. CI still compiles it |
 
 ## Troubleshooting
 
-- **The dev server doesn't reload in Docker:** polling is enabled automatically through
-  `VITE_USE_POLLING`. Make sure you started it with `-Ports`.
-- **`version:patch` refuses to run:** read the `FAIL` line. Usually `[Unreleased]` in
-  `CHANGELOG.md` is empty, or the version files disagree (`bun run release:check` shows which).
-- **Data looks reset or a save failed:** open Settings → Database. It shows whether SQLite or the
-  localStorage fallback is in use, along with any storage error.
-- **The tray icon is missing on Linux:** your desktop may have no StatusNotifier/AppIndicator
-  host. The app still runs; use the window controls instead.
-- **Which JDK:** the Android image and the release workflow use Temurin JDK 25, the current
-  LTS. Gradle 9.9 also runs on JDK 27, but the Tauri CLI (2.13.1) warns that Java 27 is too new,
-  and 27 is not an LTS release. To change it, update the `JDK_*` build args in
-  `docker/android.Dockerfile` and `JAVA_VERSION` in `android-build.yml` together (a test checks
-  they match).
-- **The Android job fails with "Received status code 429 from server: Too Many Requests":**
-  Maven Central rate-limited the runner. Gradle already retried; re-run the failed job
-  (Actions → the run → Re-run failed jobs). Once a run on `master` has saved the Gradle cache,
-  later runs download far less.
-- **A CI debug APK won't install ("signatures do not match"):** each CI run signs with a new
-  debug key unless the `ANDROID_DEBUG_KEYSTORE_BASE64` secret is set. Uninstall the previous
-  build with `adb uninstall dev.uitemplate.tauri.debug`, or add the secret (see Releases).
-- **Gradle wrapper fails with "Connect timed out":** Java uses only the first address it
-  resolves, and on some networks one GitHub CDN address is unreachable. Download
-  `gradle-<version>-bin.zip` with curl, check it against the published `.sha256`, and place it
-  in the wrapper's folder under `/root/.gradle/wrapper/dists/…/<hash>/` in the `gradle-cache`
-  volume. The wrapper then skips the download.
-- **A debug APK won't install over an older one (signatures differ):** the debug keystore lives
-  in the `android-home` volume. If you deleted the volume, uninstall the old app with
-  `adb uninstall dev.uitemplate.tauri.debug` first.
-- **TypeScript 7 appears after `bun update`:** keep `typescript` on `~6.0`. vue-tsc and
-  typescript-eslint do not support the TS 7 native compiler.
-- **"Something went wrong" toasts:** the full error and stack are in the log. In the app, open
-  Settings → Developer → log viewer; in a browser, open the developer console.
-- **"This section failed to load":** the page threw while rendering. The rest of the app keeps
-  working; "Try again" remounts the page. Check the log for the cause.
-- **The app reloaded by itself once:** a lazily loaded file was missing, usually stale files after
-  an update. It reloads at most once per version; if the problem persists, the page shows an
-  error instead.
-- **`a11y:check` fails after a design change:** read the rule and element in the output (full
-  details in `test-results/a11y-report.json`). For accent or theme colours, the unit test
-  "colour tokens meet WCAG AA" shows which pair fails.
-
+See [Troubleshooting](troubleshooting.md).

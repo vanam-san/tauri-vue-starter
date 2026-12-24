@@ -21,6 +21,7 @@
 - [ ] `bun run test`
 - [ ] `bun run build`
 - [ ] `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` (if Rust changed)
+- [ ] `bun run typecheck`, `bun run test` and `bun run build` in `website/` (if `website/`, `doc/` or the changelog changed)
 - [ ] Checked at desktop width and at 375 px (if UI changed)
 - [ ] Platforms built or run: <!-- e.g. Linux deb in Docker, Windows native -->
 
@@ -35,6 +36,7 @@
       matches the commits since the last tag. Merging tags `vX.Y.Z` and starts the release; do
       not push the tag by hand.
 - [ ] Tests were added or updated for changed behaviour.
+- [ ] The documentation site (`website/`) covers every feature this adds, changes or removes.
 - [ ] README, `CHANGELOG.md` (`[Unreleased]`) and affected `doc/` files are updated.
 - [ ] Only Bun was used for JavaScript tooling; no other lockfiles were added.
 - [ ] No secrets, keystores or credentials are included.

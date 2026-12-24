@@ -1,0 +1,50 @@
+/* The app's default indigo accent. */
+:root {
+  --sl-color-accent-low: #1e1b4b;
+  --sl-color-accent: #6366f1;
+  --sl-color-accent-high: #c7d2fe;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #312e81;
+}
+
+/* Diagrams fit the page; the button shows them at full size inside a scrolling box. */
+pre.mermaid {
+  overflow: auto;
+  max-height: 80vh;
+  padding: 1rem;
+  border: 1px solid var(--sl-color-hairline);
+  background: var(--sl-color-bg);
+}
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+pre.mermaid.full-size svg {
+  max-width: none;
+}
+.diagram-size {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--sl-color-text);
+  font-size: var(--sl-text-sm);
+  cursor: pointer;
+}
+
+/* Phone screenshots, side by side where there is room. */
+.phones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.phones p {
+  display: contents;
+}
+.phones img {
+  width: min(100%, 14rem);
+  margin: 0;
+}

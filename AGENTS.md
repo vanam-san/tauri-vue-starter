@@ -29,13 +29,17 @@ When documents conflict, the mandatory Bun rules below win; report any unresolve
   tag (see "Versioning and releases"). Never push a release tag by hand in a separate step.
 - Keep secrets and signing material out of source control.
 - Refresh the generated `doc/` folder (architecture, technical log, tech stack, releases) as part
-  of any change that affects it.
+  of any change that affects it. It is the only documentation folder; do not add a `docs/`.
+- Keep the documentation site in step. Any change that adds, changes or removes a feature updates
+  its page in `website/src/content/docs/` in the same change; new pages also go in the sidebar in
+  `website/astro.config.ts`. Do not edit `website/src/content/docs/reference/`: it is generated from
+  `doc/` and `CHANGELOG.md`. See `website/src/content/docs/guides/update-the-docs.md`.
 
 ## Bun toolchain (mandatory)
 
 - Bun is the **only** JavaScript runtime, package manager and script runner. Never use Node.js,
   npm, npx, pnpm or yarn, and never add their setup steps to CI.
-- Commit only `bun.lock` for JavaScript, plus `src-tauri/Cargo.lock` for Rust.
+- Commit only `bun.lock` (the app's and `website/bun.lock`) for JavaScript, plus `src-tauri/Cargo.lock` for Rust.
 - Bun is pinned in `.bun-version`, `package.json` `packageManager`, the Docker image and CI. Use
   `bun install --frozen-lockfile` in CI.
 - `bunfig.toml` sets `run.bun = true` so package binaries run under Bun. If a tool does not work
@@ -74,6 +78,14 @@ bun run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+When `website/`, `doc/` or `CHANGELOG.md` changed, also run in `website/` (Compose service `website`):
+
+```bash
+bun run typecheck
+bun run test
+bun run build   # also fails on broken internal links
 ```
 
 ## Delivery phases

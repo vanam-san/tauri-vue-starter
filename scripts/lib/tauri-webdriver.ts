@@ -1,12 +1,12 @@
 /**
  * Shared harness for driving the real Linux debug build through tauri-driver
- * (WebDriver) under Xvfb in the Docker toolchain. Used by `smoke:native` and
- * `a11y:check`.
+ * (WebDriver) under Xvfb in the Docker toolchain. Used by `smoke:native`,
+ * `a11y:check` and `screenshots`.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 // import.meta.dir is set under Bun; tests import this module through Vitest,
 // which runs from the repository root.
@@ -20,7 +20,7 @@ export type Json = Record<string, unknown>
 /** Re-run the calling script under a virtual display and a D-Bus session bus when needed. */
 export function ensureDisplay(scriptPath: string): void {
   if (process.env.DISPLAY) return
-  const r = spawnSync('xvfb-run', ['-a', '-s', '-screen 0 1440x960x24', 'dbus-run-session', '--', 'bun', scriptPath, ...process.argv.slice(2)], { stdio: 'inherit' })
+  const r = spawnSync('xvfb-run', ['-a', '-s', '-screen 0 1440x1280x24', 'dbus-run-session', '--', 'bun', scriptPath, ...process.argv.slice(2)], { stdio: 'inherit' })
   process.exit(r.status ?? 1)
 }
 
@@ -83,8 +83,9 @@ export class Session {
 
   async screenshot(name: string): Promise<void> {
     const png = (await wd('GET', `/session/${this.id}/screenshot`)) as unknown as string
-    mkdirSync(OUT, { recursive: true })
-    writeFileSync(join(OUT, name), Buffer.from(png, 'base64'))
+    const path = join(OUT, name)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, Buffer.from(png, 'base64'))
   }
 
   async end(): Promise<void> {
@@ -100,6 +101,16 @@ export async function waitForApp(s: Session): Promise<void> {
 /** Navigate inside the single-page app without reloading it. */
 export async function navigate(s: Session, path: string): Promise<void> {
   await s.sync(`history.pushState({}, '', arguments[0]); window.dispatchEvent(new PopStateEvent('popstate'))`, path)
+}
+
+/**
+ * Resize the app window through the window plugin (the same API the Native Playground uses),
+ * then wait for the layout to follow.
+ */
+export async function setViewport(s: Session, width: number, height: number): Promise<void> {
+  await s.invoke('plugin:window|set_size', { label: 'main', value: { Logical: { width, height } } })
+  await waitFor(`a ${width} px viewport`, () => s.sync<boolean>('return Math.abs(window.innerWidth - arguments[0]) <= 2', width), 10_000)
+  await sleep(400)
 }
 
 function cargoBinName(): string {

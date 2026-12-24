@@ -1,0 +1,38 @@
+---
+title: Documentation
+description: Starter for one app on Windows, macOS, Linux and Android, built with Tauri 2, Vue 3 and Bun.
+template: splash
+hero:
+  title: Tauri Vue UI Template
+  tagline: Build one app for Windows, macOS, Linux and Android. Layouts, themes, components, a local database and a release pipeline are already there.
+  actions:
+    - text: Quick start
+      link: ./start/quick-start/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/vanam-san/tauri-vue-starter
+      icon: github
+      variant: minimal
+---
+
+import { Image } from 'astro:assets'
+import { CardGrid, LinkCard } from '@astrojs/starlight/components'
+import dark from '../../../../doc/screenshots/desktop/dashboard-dark.webp'
+import light from '../../../../doc/screenshots/desktop/dashboard-light.webp'
+
+<Image class="light:sl-hidden" src={dark} alt="Dashboard in dark mode with metric cards, a revenue chart and traffic sources" />
+<Image class="dark:sl-hidden" src={light} alt="Dashboard in light mode with metric cards, a revenue chart and traffic sources" />
+
+## What's included
+
+<CardGrid>
+  <LinkCard title="Layouts and themes" href="./features/layouts-and-themes/" description="Phone, tablet and desktop layouts, light and dark mode, 8 accent colours." />
+  <LinkCard title="Dashboard" href="./features/dashboard/" description="Metric cards, charts, recent activity and a date filter." />
+  <LinkCard title="Charts" href="./features/charts/" description="Six chart types with live controls and PNG or SVG export." />
+  <LinkCard title="UI Components" href="./features/components/" description="Buttons, form controls, display components and overlays." />
+  <LinkCard title="Data Tables" href="./features/tables/" description="Sorting, filtering, paging, editing and CSV export." />
+  <LinkCard title="Forms" href="./features/forms/" description="Validation, conditional fields and dynamic rows." />
+  <LinkCard title="Authentication" href="./features/auth/" description="Sign-in, registration and profile screens. Demo only." />
+  <LinkCard title="Native Playground" href="./features/native/" description="Files, clipboard, notifications, SQLite, logs, window and tray." />
+  <LinkCard title="Settings" href="./features/settings/" description="Theme, language format, storage and app information." />
+</CardGrid>

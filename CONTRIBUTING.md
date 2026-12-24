@@ -40,7 +40,9 @@ See the [development guide](doc/development.md#commands) for the full command ta
 2. Make a focused change. Avoid unrelated refactoring or formatting churn.
 3. Add or update tests for behaviour you change.
 4. Run every check below and make sure it passes.
-5. Update documentation: the README for user-facing changes, the `[Unreleased]` section of
+5. Update documentation: the feature's page on the [documentation site](website/src/content/docs/)
+   (see [Update the docs](website/src/content/docs/guides/update-the-docs.md)), the README for
+   user-facing changes, the `[Unreleased]` section of
    [CHANGELOG.md](CHANGELOG.md), and the affected files in [`doc/`](doc/). The changelog becomes
    the GitHub release notes, so write it for people who use the app: one line per change, under
    `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`. Leave out tests, CI,
@@ -60,6 +62,15 @@ bun run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+If you changed `website/`, `doc/` or the changelog, also check the documentation site:
+
+```bash
+docker compose run --rm website bun install
+docker compose run --rm website bun run typecheck
+docker compose run --rm website bun run test
+docker compose run --rm website bun run build
 ```
 
 Do not skip, weaken or delete tests to make a check pass.
@@ -155,7 +166,9 @@ An automated scan finds only part of all problems. For a change to UI, also chec
 2. Register its route in `src/router/` and its navigation entry in `src/config/navigation.ts`.
 3. Use deterministic demo data (see `src/lib/demoData.ts`) so it can be reset from Settings.
 4. Add tests (route loads, key interactions) under `src/__tests__/`.
-5. Check it at desktop width and at 375 px.
+5. Document it in `website/src/content/docs/features/<section id>.md` and add it to the sidebar in
+   `website/astro.config.ts` (a unit test enforces this).
+6. Check it at desktop width and at 375 px.
 
 ## Pull request review
 
