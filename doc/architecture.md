@@ -214,4 +214,4 @@ flowchart TB
 - **Accessibility checks.** `scripts/a11y-check.ts` reuses the WebDriver harness of the smoke
   test, injects axe-core into the real WebKitGTK webview and scans every route from
   `config/navigation.ts` at desktop and mobile widths in both themes. Serious and critical
-  findings fail; third-party exceptions live in `scripts/a11y-allowlist.json` with reasons.
+  findings fail, and so does a page that scrolls sideways; third-party exceptions live in `scripts/a11y-allowlist.json` with reasons.

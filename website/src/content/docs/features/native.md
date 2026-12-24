@@ -18,6 +18,14 @@ Android instead of failing, and in a browser the page explains what needs the ap
 | Window controls | Minimise, maximise, close, resize and move the window | Desktop |
 | Tray & global shortcut | A tray menu and a shortcut that works system-wide | Desktop |
 
+On Android, the same page shows what works there:
+
+<div class="phones">
+
+![Native Playground in the Android app](../../../../../doc/screenshots/android/native.webp)
+
+</div>
+
 ## Database
 
 SQLite runs in Rust. The frontend never sends SQL; it calls typed commands, and every value is bound

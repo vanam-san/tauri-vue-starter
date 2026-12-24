@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Native Playground cards fit the screen on phones.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
