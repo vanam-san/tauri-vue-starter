@@ -141,7 +141,7 @@ docker compose run --rm dev bun run a11y:check            # builds the debug app
 docker compose run --rm dev bun run a11y:check --no-build
 ```
 
-Serious and critical findings fail the run; the report is written to
+Serious and critical findings, and pages that scroll sideways, fail the run; the report is written to
 `test-results/a11y-report.json`. Only add an entry to
 [`scripts/a11y-allowlist.json`](scripts/a11y-allowlist.json) for a problem inside a third-party
 widget that this project cannot fix, and always give the reason.

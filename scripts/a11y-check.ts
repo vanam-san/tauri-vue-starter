@@ -8,6 +8,7 @@
  * real WebKitGTK webview and checks every route against WCAG 2.1 A and AA, at
  * 1440 px (desktop layout) and 375 px (mobile layout), in light and dark mode.
  *
+ * A page that scrolls sideways fails too (WCAG 2.1 reflow), which axe-core does not check.
  * Serious and critical violations fail the run. Moderate and minor ones are
  * reported as warnings. Known third-party problems that cannot be fixed here are
  * listed, each with a reason, in scripts/a11y-allowlist.json.
@@ -97,6 +98,25 @@ async function runAxe(s: Session): Promise<Violation[]> {
   return r.ok ?? []
 }
 
+/** Reports a page that is wider than the screen, with the first element that sticks out. */
+async function checkWidth(s: Session): Promise<Violation[]> {
+  const r = await s.sync<{ extra: number; target: string }>(
+    `const main = document.getElementById('main-content')
+     const page = document.documentElement
+     const extra = Math.max(main.scrollWidth - main.clientWidth, page.scrollWidth - page.clientWidth)
+     const wide = [...main.querySelectorAll('*')].find((e) => e.getBoundingClientRect().right > innerWidth + 1)
+     return { extra, target: wide ? wide.tagName.toLowerCase() + '.' + [...wide.classList].slice(0, 3).join('.') : 'main' }`,
+  )
+  if (r.extra <= 1) return []
+  return [{
+    id: 'page-width',
+    impact: 'serious',
+    help: 'Pages must not scroll sideways',
+    helpUrl: 'https://www.w3.org/WAI/WCAG21/Understanding/reflow.html',
+    nodes: [{ target: [r.target], summary: `${r.extra} px wider than the screen` }],
+  }]
+}
+
 async function main(): Promise<number> {
   const app = buildDebugBinary()
   if (typeof app === 'number') return app
@@ -118,6 +138,7 @@ async function main(): Promise<number> {
         await setViewport(s, vp.width, vp.height)
         for (const route of routes) {
           await settle(s, route)
+          for (const v of await checkWidth(s)) findings.push({ ...v, route, viewport: vp.name, theme: 'light' })
           for (const theme of ['light', 'dark'] as const) {
             // Switch transitions and animations off entirely, so colours are measured in their
             // final state. (Headless WebKit does not advance transitions, so even the app's
@@ -170,7 +191,7 @@ async function main(): Promise<number> {
           const key = `${f.route} ${n.target.join(' ')}`
           if (seen.has(key) || seen.size >= 12) continue
           seen.add(key)
-          console.log(`    ${f.viewport}/${f.theme} ${f.route}  ${n.target.join(' ')}`)
+          console.log(`    ${f.viewport}/${f.theme} ${f.route}  ${n.target.join(' ')}${f.id === 'page-width' ? `  (${n.summary})` : ''}`)
         }
     }
   }

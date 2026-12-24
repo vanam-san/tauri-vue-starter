@@ -240,3 +240,14 @@ The commit ID is assigned after this snapshot; add it on the next refresh.
   optional Umami analytics. Its Reference pages come from `doc/` and the changelog, CI checks its
   links, and a test requires a page for every app section. Merges `docs/` into `doc/`, shortens the
   documents there and adds small screenshots that `bun run screenshots` can retake.
+
+## Snapshot: keep Native Playground cards within the screen
+
+The commit ID is assigned after this snapshot; add it on the next refresh.
+
+- **Changed paths:** `M` `src/pages/native/NativePage.vue`, `scripts/a11y-check.ts`, `CHANGELOG.md`,
+  `CONTRIBUTING.md`, `website/src/content/docs/features/native.md`,
+  `doc/{architecture,technical-log}.md`; `A` `doc/screenshots/android/native.webp`.
+- **Description:** The log file path on one unbreakable line stretched the card grid to 533 px on
+  phones. The grid now has a single column that can shrink. The accessibility scan also fails when a
+  page scrolls sideways.
