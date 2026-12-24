@@ -6,7 +6,7 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-23
+## [1.2.0] - 2026-12-24
 
 ### Added
 
@@ -16,7 +16,6 @@ All notable changes are documented here. The format follows
 ### Changed
 
 - The template is a smaller starter: 8 sections and 6 chart types, and a shorter dashboard.
-- Releases include macOS builds for Apple Silicon and Intel again.
 
 ### Removed
 

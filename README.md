@@ -2,7 +2,7 @@
 
 A starter for building one app that runs on **Windows, macOS, Linux and Android**. It comes with
 layouts, themes, UI components, a local SQLite database and a release pipeline, so you can start
-with your own screens.
+with your own screens. The code supports macOS, but releases currently have no macOS download.
 
 Built with Tauri 2, Rust, Vue 3, TypeScript, Tailwind CSS 4 and shadcn-vue. **Bun** is the only
 JavaScript tool you need; Node.js and npm are not used.
