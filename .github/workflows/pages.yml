@@ -1,6 +1,5 @@
 # Documentation site (website/) → GitHub Pages. Builds with Bun and publishes from master when the
-# site, doc/ or the changelog changes. Pull requests are checked by the `website` job in ci.yml,
-# which has no access to the analytics settings.
+# site, doc/ or the changelog changes. Pull requests are checked by the `website` job in ci.yml.
 # Needs Settings → Pages → Source: GitHub Actions.
 name: Docs site
 
@@ -36,17 +35,8 @@ jobs:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
         working-directory: website
-      - name: Build the site
+      - run: bun run build
         working-directory: website
-        env:
-          PUBLIC_UMAMI_WEBSITE_ID: ${{ secrets.PUBLIC_UMAMI_WEBSITE_ID }}
-          PUBLIC_UMAMI_SCRIPT_URL: ${{ vars.PUBLIC_UMAMI_SCRIPT_URL }}
-          PUBLIC_UMAMI_DOMAINS: ${{ vars.PUBLIC_UMAMI_DOMAINS }}
-        run: |
-          if [ -z "$PUBLIC_UMAMI_WEBSITE_ID" ]; then
-            echo "::notice::No PUBLIC_UMAMI_WEBSITE_ID secret; the site is published without analytics."
-          fi
-          bun run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: website/dist

@@ -69,7 +69,6 @@ If you changed `website/`, `doc/` or the changelog, also check the documentation
 ```bash
 docker compose run --rm website bun install
 docker compose run --rm website bun run typecheck
-docker compose run --rm website bun run test
 docker compose run --rm website bun run build
 ```
 
@@ -106,7 +105,8 @@ breaking changes with `!` or a `BREAKING CHANGE:` footer. Pull request titles us
 - **Which bump:** the project follows [Semantic Versioning](https://semver.org/), and the bump
   comes from the commit types since the last release: a breaking change (`type!:` or a
   `BREAKING CHANGE:` footer) → **major**, `feat` → **minor**, `fix` or `perf` → **patch**. Other
-  types alone need no release. `bun run version:auto` picks it for you, and CI refuses a release
+  types alone need no release. The scope doesn't matter, so changes to `website/` alone use `docs`,
+  `build` or `ci`, never `feat` or `fix`. `bun run version:auto` picks the bump for you, and CI refuses a release
   PR whose bump is smaller than its commits need.
 - **Releases:** a maintainer opens a release PR (`bun run version:auto`, title
   `chore(release): vX.Y.Z`). Merging it tags the merge commit `vX.Y.Z` automatically

@@ -1,6 +1,6 @@
 # Architecture
 
-Generated from the repository structure at commit `7ec5fdb` plus the documentation site. Refresh when components or their relationships change.
+Generated from the repository structure at commit `3c48be6` plus the desktop-only folder picker, local-only dev servers and docs site fixes. Refresh when components or their relationships change.
 
 ```mermaid
 flowchart TB
@@ -98,15 +98,12 @@ flowchart TB
   subgraph Website["Documentation site (website/) — Astro Starlight"]
     wsync["scripts/sync-docs.ts<br/>doc/*.md + CHANGELOG.md → Reference pages"]
     wsite["src/content/docs/<br/>start · features · guides · reference (generated)"]
-    wumami["umami.ts<br/>tracking script only when a website ID is set"]
     wlinks["scripts/check-links.ts<br/>internal links, images and headings in dist/"]
   end
   wsync --> wsite --> wlinks
-  wumami --> wsite
   navcfg -. "docs.test.ts: every section has a page" .-> wsite
-  ci -- "website job: typecheck, test, build" --> Website
+  ci -- "website job: typecheck, build" --> Website
   pageswf -- "build" --> Website
-  secrets -. "PUBLIC_UMAMI_WEBSITE_ID" .-> pageswf
   ci -. "runs" .-> bun
   ci -- "debug: true → debug APK artifact" --> androidwf
   rel -- "debug: false → release-android-arm64" --> androidwf
@@ -131,8 +128,8 @@ flowchart TB
 - **Documentation site** (`website/`) is a separate Astro Starlight package, so its dependencies never
   reach the app. The app's ESLint, Vite watcher and Tailwind scan ignore it.
   - `doc/` and `CHANGELOG.md` stay the source of the Reference pages; the copies are git-ignored.
-  - `umami.ts` adds the analytics script from `PUBLIC_UMAMI_*` and stops the build on malformed values.
-    The app has no analytics.
+    `sync-docs.ts` stops the build when one of them links to a missing repository file.
+  - Neither the site nor the app has analytics.
 
 - **Navigation config** (`src/config/navigation.ts`) defines the 8 showcase sections. The router,
   sidebar, mobile drawer, bottom bar, breadcrumbs and command palette all derive from it. Each
@@ -169,7 +166,8 @@ flowchart TB
   serialised as a plain message.
 - **Native APIs** (`services/native.ts`) wrap the plugins. Every call either works or throws
   `UnsupportedError` with a reason. Cards label themselves "Desktop + Android" or "Desktop only",
-  and desktop-only controls never call into the plugin on Android.
+  and desktop-only controls never call into the plugin on Android. The folder picker is desktop only
+  and hidden on Android, although its card supports both.
 - **Permissions.**
   - `build.rs` declares an app manifest, so every app command needs an explicit `allow-*` grant.
   - `default.json` grants explicit plugin permissions (no plugin-wide defaults except `core` and
@@ -184,6 +182,10 @@ flowchart TB
   - **CSV export:** fields are escaped per RFC 4180, and formula-like values are prefixed.
   - **Remote origins:** none; the content security policy allows only local sources.
   - **Native code:** the tray test command refuses to run in release builds.
+  - **Dev servers:** Compose publishes their ports on `127.0.0.1` only. `server.fs.allow` in
+    `vite.config.ts` and `website/astro.config.ts` limits the folders they serve, because the
+    repository can hold git-ignored signing keys. Astro's own loaders can still read some files
+    outside that list, so keep the site's dev server off the network.
 - **Versioning and releases.**
   - `VERSION` is the single source of truth. `scripts/version.ts` rewrites the mirrored files as
     text (only the version line changes) and rolls `CHANGELOG.md`. The rules live in

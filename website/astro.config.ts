@@ -1,7 +1,6 @@
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
 import { SITE } from './site.config.ts'
-import { umamiHead } from './umami.ts'
 
 // Set by the `website` service in compose.yaml: bind mounts from Windows deliver no file events.
 const inContainer = Boolean(process.env.VITE_USE_POLLING)
@@ -14,8 +13,9 @@ export default defineConfig({
   vite: {
     server: {
       watch: { usePolling: inContainer },
-      // Screenshots are used straight from ../doc/screenshots.
-      fs: { allow: ['..'] },
+      // Not '..': the repository can hold git-ignored signing keys. Astro's own loaders can still
+      // read some files outside this list, so keep the server off the network (see compose.yaml).
+      fs: { allow: ['.', '../doc/screenshots', '../public'] },
     },
   },
   integrations: [
@@ -27,8 +27,6 @@ export default defineConfig({
       editLink: { baseUrl: `${SITE.repo}/edit/${SITE.branch}/website/` },
       customCss: ['./src/styles/custom.css'],
       components: { MarkdownContent: './src/components/MarkdownContent.astro' },
-      // Bun loads .env into process.env.
-      head: umamiHead(process.env, SITE.origin),
       sidebar: [
         { label: 'Start here', items: ['start/quick-start', 'start/make-it-your-own'] },
         {
@@ -45,7 +43,7 @@ export default defineConfig({
             'features/settings',
           ],
         },
-        { label: 'Guides', items: ['guides/update-the-docs', 'guides/analytics'] },
+        { label: 'Guides', items: ['guides/update-the-docs'] },
         {
           label: 'Reference',
           items: [

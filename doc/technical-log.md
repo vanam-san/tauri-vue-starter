@@ -223,10 +223,9 @@ deleted. Run `git show <commit>` for the full file list and details.
   `CHANGELOG.md`, `README.md`, `doc/{architecture,development,technical-log}.md`.
 - **Description:** Removes macOS from releases only; CI still checks it.
 
-## Snapshot: documentation site, tidy `doc/` folder and new screenshots
+## 8491fb712d953ff2c1cd29539e49b7fb277a8a32 — docs: add documentation site and merge docs into doc
 
-The commit ID is assigned after this snapshot; add it on the next refresh.
-
+- **Date:** 2026-12-24. PR #17. 80 files: 52 `A`, 20 `M`, 8 `D`.
 - **Changed paths:**
   - `A` `website/**`, `.github/workflows/pages.yml`, `src/__tests__/docs.test.ts`,
     `scripts/screenshots.ts`, `doc/troubleshooting.md`, `doc/screenshots/**/*.webp`
@@ -241,13 +240,34 @@ The commit ID is assigned after this snapshot; add it on the next refresh.
   links, and a test requires a page for every app section. Merges `docs/` into `doc/`, shortens the
   documents there and adds small screenshots that `bun run screenshots` can retake.
 
-## Snapshot: keep Native Playground cards within the screen
+## 3c48be6bfb71a7bfba59233908483487a8137eb7 — fix(native): keep cards within the screen on phones
 
-The commit ID is assigned after this snapshot; add it on the next refresh.
-
+- **Date:** 2026-12-24. PR #17.
 - **Changed paths:** `M` `src/pages/native/NativePage.vue`, `scripts/a11y-check.ts`, `CHANGELOG.md`,
   `CONTRIBUTING.md`, `website/src/content/docs/features/native.md`,
   `doc/{architecture,technical-log}.md`; `A` `doc/screenshots/android/native.webp`.
 - **Description:** The log file path on one unbreakable line stretched the card grid to 533 px on
   phones. The grid now has a single column that can shrink. The accessibility scan also fails when a
   page scrolls sideways.
+
+## Snapshot: desktop-only folder picker, local-only dev servers, docs site fixes and no Umami
+
+The commit ID is assigned after this snapshot; add it on the next refresh.
+
+- **Changed paths:**
+  - `M` `src/services/native.ts`, `src/components/native/FileDialogsCard.vue`, `compose.yaml`,
+    `vite.config.ts`, `src/__tests__/{docs,phase3}.test.ts`
+  - `D` `website/{umami,umami.test}.ts`, `website/.env.example`,
+    `website/src/content/docs/guides/analytics.md`
+  - `M` `.github/workflows/{ci,pages}.yml`, `.github/PULL_REQUEST_TEMPLATE.md`,
+    `website/astro.config.ts`, `website/package.json`, `website/scripts/sync-docs.ts`,
+    `website/src/content/docs/{index.mdx,features/native.md,start/make-it-your-own.md}`,
+    `website/src/content/docs/guides/update-the-docs.md`
+  - `M` `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `README.md`,
+    `doc/{architecture,development,tech-stack,technical-log}.md`
+- **Description:** Hides the folder picker on Android, where the dialog plugin has none. Compose
+  publishes the dev server ports on this computer only, and both dev servers limit the folders they
+  serve, because the repository can hold git-ignored signing keys. The site sync fails on links to
+  missing repository files. A test checks that the pinned Bun versions match. The guides now cover
+  removing a section, setting up a fork's site and rolling the site back. Umami analytics is removed
+  from the site, with its guide, its settings and the site's only test file, which covered it.

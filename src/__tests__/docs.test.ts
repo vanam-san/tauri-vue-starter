@@ -28,6 +28,23 @@ describe('documentation site', () => {
     }
   })
 
+  it('uses the Bun version from .bun-version everywhere', () => {
+    const bun = read('.bun-version').trim()
+    for (const path of ['package.json', 'website/package.json']) expect(JSON.parse(read(path)).packageManager, path).toBe(`bun@${bun}`)
+    for (const path of ['compose.yaml', 'docker/toolchain.Dockerfile']) {
+      const images = [...read(path).matchAll(/oven\/bun:(\S+)/g)].map((m) => m[1])
+      expect(images.length, path).toBeGreaterThan(0)
+      expect(new Set(images), path).toEqual(new Set([bun]))
+    }
+  })
+
+  it('publishes the dev servers on this computer only and limits the folders they serve', () => {
+    const ports = [...read('compose.yaml').matchAll(/^\s+- "([\d.:]+)"$/gm)].map((m) => m[1])
+    expect(ports).toEqual(['127.0.0.1:1420:1420', '127.0.0.1:4322:4321'])
+    expect(read('vite.config.ts')).toContain(`fs: { allow: ['index.html', 'src', 'public', 'node_modules'] }`)
+    expect(sidebar).toContain(`fs: { allow: ['.', '../doc/screenshots', '../public'] }`)
+  })
+
   it('publishes with Bun, pinned actions and Pages access only in the deploy job', () => {
     const workflow = read('.github/workflows/pages.yml')
     expect(workflow).not.toMatch(/\b(npm|npx|pnpm|yarn)\b|setup-node/)
@@ -36,6 +53,5 @@ describe('documentation site', () => {
     expect(uses.length).toBeGreaterThan(0)
     for (const u of uses) expect(u).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/)
     expect(workflow.slice(0, workflow.indexOf('\n  deploy:'))).not.toContain('pages: write')
-    expect(read('.github/workflows/ci.yml')).not.toContain('PUBLIC_UMAMI')
   })
 })

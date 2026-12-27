@@ -43,7 +43,7 @@ jobs:
 
   # The site is published from master by pages.yml; this only checks that it builds.
   website:
-    name: Docs site (types, tests, build, links)
+    name: Docs site (types, build, links)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -56,7 +56,6 @@ jobs:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
-      - run: bun run test
       - run: bun run build
 
   native:

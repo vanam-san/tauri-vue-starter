@@ -32,7 +32,7 @@ quick start. If something fails, see [Troubleshooting](troubleshooting.md).
 | Android release APK + AAB (arm64) | `bun run tauri android build --apk --aab --target aarch64` | `./scripts/docker.ps1 -Android bun run tauri android build --apk --aab --target aarch64` |
 | Android debug APK (emulator, x86_64) | `bun run tauri android build --debug --apk --target x86_64` | `./scripts/docker.ps1 -Android bun run tauri android build --debug --apk --target x86_64` |
 | Documentation site: install, preview | `bun install`, `bun run dev` (in `website/`) | `docker compose run --rm website bun install`, then `docker compose run --rm --service-ports website bun run dev` (http://localhost:4322/tauri-vue-starter/) |
-| Documentation site: check | `bun run typecheck`, `bun run test`, `bun run build` (in `website/`) | `docker compose run --rm website bun run build` |
+| Documentation site: check | `bun run typecheck`, `bun run build` (in `website/`) | `docker compose run --rm website bun run build` |
 | Android dev on a device | `bun run tauri android dev` | not available (no device access from the container) |
 
 How the Docker setup works:
@@ -205,7 +205,10 @@ commit SHA.
      version that is already tagged, runs `release:check --release --tag vX.Y.Z`, tags the merge
      commit and pushes the tag, then calls `release.yml` with it. A tag pushed with the workflow
      token starts no other workflow, so the call is direct and the release runs once.
-  3. Publish the draft release on GitHub once you have checked it.
+  3. Publish the draft release on GitHub once you have checked it. The documentation site shows the
+     new changelog entry as soon as the PR merges, so it is ahead of the download until then.
+  4. Add the version to `doc/releases.md` in a follow-up `docs:` PR. Not earlier: its release link
+     doesn't work while the release is a draft.
 
   Do not push release tags by hand. If the tag job failed before tagging, fix the cause and run
   Release tag again by hand on `master` (Actions → Release tag → Run workflow). A tag pushed by
@@ -276,14 +279,14 @@ The site in `website/` is built with Astro Starlight and published at
 
 - **Content:** pages are in `website/src/content/docs/`. `website/scripts/sync-docs.ts` generates the
   Reference pages from this folder and `CHANGELOG.md` before every build.
-- **Checks:** CI's `website` job type-checks, tests and builds it. The build ends with
+- **Checks:** CI's `website` job type-checks and builds it. The build ends with
   `website/scripts/check-links.ts`, which fails on broken internal links, images and headings.
+  `sync-docs.ts` fails when this folder or the changelog links to a missing repository file.
 - **Publishing:** `pages.yml` runs on pushes to `master` that change the site, `doc/` or the
   changelog, or by hand. It needs Settings → Pages → Source set to **GitHub Actions**.
-- **Analytics:** optional Umami, for the site only. `pages.yml` reads the secret
-  `PUBLIC_UMAMI_WEBSITE_ID` and the variables `PUBLIC_UMAMI_SCRIPT_URL` and `PUBLIC_UMAMI_DOMAINS`;
-  `website/.env.example` describes them. Without the ID the site has no tracking script.
-- **Address:** a fork changes `website/site.config.ts`.
+- **Rolling back:** revert the commit on `master`, which publishes the site again.
+- **Address:** a fork changes `website/site.config.ts` and a few other places; see
+  [Set up your own docs site](../website/src/content/docs/start/make-it-your-own.md#set-up-your-own-docs-site).
 
 ## Platform builds
 

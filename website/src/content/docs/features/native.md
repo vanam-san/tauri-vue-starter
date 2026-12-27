@@ -11,7 +11,7 @@ Android instead of failing, and in a browser the page explains what needs the ap
 | Card | What it does | Where |
 |---|---|---|
 | App & platform | Version, operating system, architecture and network state | Desktop and Android |
-| Files & dialogs | Open and save dialogs, a folder picker, and files in the app's own folder | Desktop and Android |
+| Files & dialogs | Open and save dialogs, a folder picker (desktop only), and files in the app's own folder | Desktop and Android |
 | Clipboard & notifications | Copy, paste and system notifications, including the permission request | Desktop and Android |
 | SQLite CRUD | Create, edit, pin, search and delete notes | Desktop and Android |
 | Logging | Write to the log file and read its newest lines | Desktop and Android |

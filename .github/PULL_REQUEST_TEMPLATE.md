@@ -21,7 +21,7 @@
 - [ ] `bun run test`
 - [ ] `bun run build`
 - [ ] `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` (if Rust changed)
-- [ ] `bun run typecheck`, `bun run test` and `bun run build` in `website/` (if `website/`, `doc/` or the changelog changed)
+- [ ] `bun run typecheck` and `bun run build` in `website/` (if `website/`, `doc/` or the changelog changed)
 - [ ] Checked at desktop width and at 375 px (if UI changed)
 - [ ] Platforms built or run: <!-- e.g. Linux deb in Docker, Windows native -->
 

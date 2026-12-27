@@ -2,7 +2,7 @@
  * Writes the Reference pages from the repository's own documents, so they have one source:
  * ../doc/*.md and ../CHANGELOG.md. The output is git-ignored; never edit it.
  */
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SITE } from '../site.config.ts'
 
@@ -22,9 +22,10 @@ const PAGES = [
 function rewriteLink(target: string, source: string): string {
   if (/^([a-z][a-z\d+.-]*:|#)/i.test(target)) return target
   const url = new URL(target, `file:///${source}`)
-  const path = url.pathname.slice(1)
+  const path = decodeURIComponent(url.pathname.slice(1))
+  if (!existsSync(join(root, path))) throw new Error(`${source}: links to ${target}, which does not exist`)
   const page = PAGES.find((p) => p.source === path)
-  return page ? `../${page.slug}/${url.hash}` : `${SITE.repo}/blob/${SITE.branch}/${path}${url.hash}`
+  return page ? `../${page.slug}/${url.hash}` : `${SITE.repo}/blob/${SITE.branch}${url.pathname}${url.hash}`
 }
 
 const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')

@@ -9,14 +9,11 @@ hero:
     - text: Quick start
       link: ./start/quick-start/
       icon: right-arrow
-    - text: View on GitHub
-      link: https://github.com/vanam-san/tauri-vue-starter
-      icon: github
-      variant: minimal
 ---
 
 import { Image } from 'astro:assets'
-import { CardGrid, LinkCard } from '@astrojs/starlight/components'
+import { CardGrid, LinkButton, LinkCard } from '@astrojs/starlight/components'
+import { SITE } from '../../../site.config.ts'
 import dark from '../../../../doc/screenshots/desktop/dashboard-dark.webp'
 import light from '../../../../doc/screenshots/desktop/dashboard-light.webp'
 
@@ -36,3 +33,5 @@ import light from '../../../../doc/screenshots/desktop/dashboard-light.webp'
   <LinkCard title="Native Playground" href="./features/native/" description="Files, clipboard, notifications, SQLite, logs, window and tray." />
   <LinkCard title="Settings" href="./features/settings/" description="Theme, language format, storage and app information." />
 </CardGrid>
+
+<LinkButton href={SITE.repo} icon="github" variant="minimal">View on GitHub</LinkButton>

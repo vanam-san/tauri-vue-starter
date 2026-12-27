@@ -110,7 +110,9 @@ This builds for the system you are on. For Android, see the
 2. **Add a section.** Create a page in `src/pages/`, list it in `src/config/navigation.ts`, and
    connect the two in `src/router/pages.ts`. The menus, routes and search update themselves. Then
    describe it in `website/src/content/docs/features/`; a test checks that every section has a page.
-3. **Remove a section.** Delete its entries from those two files, then delete its page.
+3. **Remove a section.** Delete its entries from those two files, then its page, docs page and
+   screenshots. [Make it your own](website/src/content/docs/start/make-it-your-own.md#remove-a-section)
+   has all the steps.
 
 | Folder | What's in it |
 |---|---|
@@ -143,8 +145,8 @@ With Docker, put `docker compose run --rm dev` in front of each command.
 ## Learn more
 
 - [Documentation site](https://vanam-san.github.io/tauri-vue-starter/): features, guides and reference
-- [Development guide](doc/development.md): all commands, Android, signing, releases and
-  troubleshooting
+- [Development guide](doc/development.md): all commands, Android, signing and releases
+- [Troubleshooting](doc/troubleshooting.md): fixes for common problems
 - [Architecture](doc/architecture.md) and [technology stack](doc/tech-stack.md)
 - [Changelog](CHANGELOG.md) and [releases](doc/releases.md)
 - [Contributing](CONTRIBUTING.md), [getting help](SUPPORT.md) and [security](SECURITY.md)

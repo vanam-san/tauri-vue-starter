@@ -8,10 +8,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { useNativeAction } from '@/composables/useNativeAction'
 import { db } from '@/services/db'
 import { formatBytes } from '@/lib/format'
-import { MAX_PREVIEW_BYTES, fileSize, listDirectory, pickDirectory, pickFile, readText, sandbox, saveAs } from '@/services/native'
+import { MAX_PREVIEW_BYTES, fileSize, isSupported, listDirectory, pickDirectory, pickFile, readText, sandbox, saveAs } from '@/services/native'
 import NativeCard from './NativeCard.vue'
 
 const { busy, run } = useNativeAction()
+const canPickFolder = isSupported('desktop')
 const text = ref('Hello from Tauri Vue UI Template!\n')
 const opened = ref<{ name: string; path: string; preview: string } | null>(null)
 const folder = ref<{ path: string; count: number; dirs: number } | null>(null)
@@ -64,7 +65,7 @@ async function sandboxRoundTrip() {
 </script>
 
 <template>
-  <NativeCard title="Files & dialogs" description="Open/save dialogs, a folder picker, and read/write in the app sandbox." :icon="FileInputIcon" support="all">
+  <NativeCard title="Files & dialogs" description="Open/save dialogs, a folder picker on desktop, and read/write in the app sandbox." :icon="FileInputIcon" support="all">
     <div class="space-y-1.5">
       <Label for="native-text">Text to save</Label>
       <Textarea id="native-text" v-model="text" rows="3" class="font-mono text-xs" />
@@ -72,7 +73,7 @@ async function sandboxRoundTrip() {
     <div class="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" :disabled="busy" @click="openFile"><FolderOpenIcon /> Open…</Button>
       <Button size="sm" variant="outline" :disabled="busy" @click="saveFile"><SaveIcon /> Save as…</Button>
-      <Button size="sm" variant="outline" :disabled="busy" @click="chooseFolder"><FolderSearchIcon /> Pick folder…</Button>
+      <Button v-if="canPickFolder" size="sm" variant="outline" :disabled="busy" @click="chooseFolder"><FolderSearchIcon /> Pick folder…</Button>
       <Button size="sm" :disabled="busy" @click="sandboxRoundTrip">Sandbox write + read</Button>
     </div>
     <div v-if="opened" class="space-y-1">

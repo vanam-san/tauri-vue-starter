@@ -9,7 +9,7 @@ unless stated otherwise.
 
 | Tool | Version | Source / pinning |
 |---|---|---|
-| Bun | 1.4.5 | `.bun-version`, `packageManager`, `engines.bun >=1.4.5`, Docker base `oven/bun:1.4.5` |
+| Bun | 1.4.5 | `.bun-version`, `packageManager`, `engines.bun >=1.4.5`, Docker base and `website` service in `compose.yaml` (`oven/bun:1.4.5`) |
 | Rust / Cargo | 1.100.1 | `ARG RUST_TOOLCHAIN` in Dockerfile; crate `rust-version = "1.92"` (minimum) |
 | Docker base OS | Debian 13 (trixie) | `oven/bun:1.4.5` image |
 | WebKitGTK | 4.1 (Debian package) | Dockerfile apt packages, not version-pinned |
@@ -44,7 +44,7 @@ unless stated otherwise.
 | pinia | 4.1.0 | State management |
 | @vueuse/core | 15.1.0 | Composition utilities |
 | @tauri-apps/api | 2.13.0 | Tauri IPC, window and dpi APIs (and `mocks` in tests) |
-| @tauri-apps/plugin-dialog | 2.9.0 | Open/save/folder dialogs |
+| @tauri-apps/plugin-dialog | 2.9.0 | Open/save dialogs; folder dialog on desktop only |
 | @tauri-apps/plugin-fs | 2.8.0 | Scoped file read/write and directory listing |
 | @tauri-apps/plugin-clipboard-manager | 2.5.0 | System clipboard |
 | @tauri-apps/plugin-notification | 2.8.1 | System notifications and permission |
@@ -101,8 +101,6 @@ A separate package with its own `website/bun.lock`; none of it ships in the app.
 | @astrojs/check (dev) | 0.9.12 | Type checking |
 | typescript (dev) | 6.0.3 | |
 | @types/bun (dev) | 1.5.0 | |
-
-Umami is a hosted script, not a dependency. Its address comes from `PUBLIC_UMAMI_SCRIPT_URL`.
 
 ## Rust crates (direct)
 

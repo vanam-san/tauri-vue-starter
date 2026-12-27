@@ -26,6 +26,8 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: tauriDevHost || (inContainer ? '0.0.0.0' : false),
+    // Only what the app loads: the repository can hold git-ignored signing keys.
+    fs: { allow: ['index.html', 'src', 'public', 'node_modules'] },
     hmr: tauriDevHost ? { protocol: 'ws', host: tauriDevHost, port: 1421 } : undefined,
     watch: {
       ignored: ['**/src-tauri/**', '**/website/**'],

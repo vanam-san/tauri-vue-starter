@@ -19,7 +19,8 @@ services:
       - cargo-git:/usr/local/cargo/git
       - cargo-target:/app/src-tauri/target
     ports:
-      - "1420:1420"
+      # This computer only: the dev server has no login and serves the source code.
+      - "127.0.0.1:1420:1420"
 
   # Android toolchain (JDK, Android SDK/NDK, Rust Android targets). Built on top of
   # the dev image, so build `dev` first. Opt-in: `docker compose --profile android …`.
@@ -69,7 +70,8 @@ services:
       - .:/app
       - website-node-modules:/app/website/node_modules
     ports:
-      - "4322:4321"
+      # This computer only. Never open it to a network: Astro's dev server can read other files.
+      - "127.0.0.1:4322:4321"
 
 volumes:
   gradle-cache:
