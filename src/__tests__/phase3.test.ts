@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SETTINGS_STORAGE_KEY } from '@/config/settings'
 import { demoStorageKey, registerDemoReset } from '@/lib/demoData'
 import { dataUrlToBytes } from '@/lib/export'
-import { isSupported, unsupportedReason } from '@/services/native'
+import FileDialogsCard from '@/components/native/FileDialogsCard.vue'
+import { isSupported, pickDirectory, unsupportedReason } from '@/services/native'
 import { __resetStorageForTests, appStorage, flushStorage, initStorage, resetDemoData, storageBackend, storageStatus } from '@/services/storage'
 
 type Call = { cmd: string; args: Record<string, unknown> }
@@ -138,6 +140,22 @@ describe('platform gating', () => {
     expect(isSupported('all')).toBe(true)
     expect(isSupported('desktop')).toBe(false)
     expect(unsupportedReason('desktop')).toMatch(/desktop only/)
+  })
+
+  it('offers the folder picker on desktop but not on Android, where the plugin has none', async () => {
+    const w = window as { __TAURI_OS_PLUGIN_INTERNALS__?: Record<string, unknown> }
+    const buttons = (platform: string) => {
+      mockIPC(() => null)
+      w.__TAURI_OS_PLUGIN_INTERNALS__ = { platform }
+      const card = mount(FileDialogsCard)
+      const text = card.findAll('button').map((b) => b.text())
+      card.unmount()
+      return text
+    }
+    expect(buttons('linux')).toContain('Pick folder…')
+    expect(buttons('android')).toContain('Open…')
+    expect(buttons('android')).not.toContain('Pick folder…')
+    await expect(pickDirectory()).rejects.toThrow(/desktop only/)
   })
 })
 

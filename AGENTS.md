@@ -40,8 +40,9 @@ When documents conflict, the mandatory Bun rules below win; report any unresolve
 - Bun is the **only** JavaScript runtime, package manager and script runner. Never use Node.js,
   npm, npx, pnpm or yarn, and never add their setup steps to CI.
 - Commit only `bun.lock` (the app's and `website/bun.lock`) for JavaScript, plus `src-tauri/Cargo.lock` for Rust.
-- Bun is pinned in `.bun-version`, `package.json` `packageManager`, the Docker image and CI. Use
-  `bun install --frozen-lockfile` in CI.
+- Bun is pinned in `.bun-version`, the `packageManager` of `package.json` and `website/package.json`, the
+  Docker image, the `website` service in `compose.yaml` and CI. Use `bun install --frozen-lockfile`
+  in CI.
 - `bunfig.toml` sets `run.bun = true` so package binaries run under Bun. If a tool does not work
   under Bun, replace it or report a blocker — do not fall back to Node.
 - Rust/Cargo and the platform SDKs (Android SDK/NDK, Gradle, Xcode, MSVC) remain responsible for
@@ -84,7 +85,6 @@ When `website/`, `doc/` or `CHANGELOG.md` changed, also run in `website/` (Compo
 
 ```bash
 bun run typecheck
-bun run test
 bun run build   # also fails on broken internal links
 ```
 
@@ -114,6 +114,9 @@ bun run build   # also fails on broken internal links
   | `feat` | minor | 1.3.0 |
   | `fix` or `perf` | patch | 1.2.4 |
   | only `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` | none needed | — |
+
+  The scope is ignored, so changes to `website/` alone use `docs`, `build` or `ci`, never `feat` or
+  `fix`.
 
 - Release flow: on a branch, run `bun run version:auto` (it picks the bump above, updates every
   version file and rolls the changelog; `--dry-run` previews), and open a release PR titled

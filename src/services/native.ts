@@ -92,7 +92,8 @@ export async function pickFile(filters?: DialogFilter[]): Promise<PickedFile | n
 
 /** Pick a folder; it and its subfolders become readable (and remembered across restarts). */
 export async function pickDirectory(): Promise<string | null> {
-  assertSupported('Folder picker', 'all')
+  // The dialog plugin has no folder picker on Android or iOS.
+  assertSupported('Folder picker', 'desktop')
   const path = await open({ directory: true, recursive: true, multiple: false })
   return typeof path === 'string' ? path : null
 }

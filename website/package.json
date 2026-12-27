@@ -14,7 +14,6 @@
     "build": "bun scripts/sync-docs.ts && astro build && bun scripts/check-links.ts",
     "preview": "astro preview",
     "typecheck": "bun scripts/sync-docs.ts && astro check",
-    "test": "bun test",
     "screenshots:optimize": "bun scripts/optimize-screenshots.ts"
   },
   "dependencies": {

@@ -43,12 +43,11 @@ Run these in `website/`:
 
 ```bash
 bun run typecheck
-bun run test
 bun run build
 ```
 
-The build fails when a page links to a page, image or heading that doesn't exist. CI runs all three on every
-pull request.
+The build fails when a page links to a page, image or heading that doesn't exist, or when a file in
+`doc/` or the changelog links to a missing repository file. CI runs both on every pull request.
 
 Link to other pages with relative addresses that end in a slash, such as `../charts/`, so they keep
 working when the site moves to another address.
@@ -74,3 +73,5 @@ Android screenshots are taken by hand on an emulator or phone. Save them as PNG 
 Merging to `master` publishes the site when `website/`, `doc/` or the changelog changed
 (`.github/workflows/pages.yml`). To publish by hand, run the **Docs site** workflow from the Actions
 tab.
+
+To undo a bad change, revert its commit on `master`. That publishes the site again.

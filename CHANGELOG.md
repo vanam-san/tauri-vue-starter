@@ -9,6 +9,7 @@ All notable changes are documented here. The format follows
 ### Fixed
 
 - Native Playground cards fit the screen on phones.
+- The folder picker button is hidden on Android, where it always failed.
 
 ## [1.2.0] - 2026-12-24
 
